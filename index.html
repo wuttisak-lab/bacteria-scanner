@@ -33,11 +33,11 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">BactScan Pro</h1>
-          <p class="text-xs text-slate-500">All-Spot &amp; Lighting-Adaptive Counter</p>
+          <p class="text-xs text-slate-500">TTC-Agar Gel-Only Spot Counter</p>
         </div>
       </div>
       <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#0b63ce] text-xs font-semibold border border-blue-100">
-        v2.9 All-Dots
+        v3.1 Gel-Only
       </span>
     </div>
   </header>
@@ -66,7 +66,7 @@
           <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">🗂️</span>
           <span>อัปโหลดหลายไฟล์ (Batch)</span>
         </span>
-        <span class="text-xs text-slate-400">วิเคราะห์เต็มรูป</span>
+        <span class="text-xs text-slate-400">เฉพาะในวุ้น</span>
       </button>
 
       <button
@@ -107,7 +107,7 @@
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           ระบบพร้อมใช้งาน
         </span>
-        <span>All Spots = 1 Dot</span>
+        <span>Agar Gel Only</span>
       </div>
     </section>
 
@@ -116,7 +116,7 @@
       <div class="flex items-start justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-slate-900">ถ่ายรูปสแกนและประมวลผลสด</h2>
-          <p class="text-xs text-slate-500 mt-0.5">นับทุกจุดที่ต่างจากพื้นหลัง (เข้ม/จาง/เล็ก/ใหญ่/สีอื่น) ทุกจุดนับเป็น 1 จุดเท่ากัน</p>
+          <p class="text-xs text-slate-500 mt-0.5">วิเคราะห์เฉพาะเนื้อแผ่นวุ้น TTC-Agar ไม่นับด้ามพลาสติกสีขาวหรือขอบฉากหลัง</p>
         </div>
         <button
           type="button"
@@ -143,19 +143,19 @@
             <div id="lastCardDots" class="text-base font-bold text-slate-800 mt-0.5">0</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70">
-            <div class="text-[11px] text-slate-500">พื้นที่จุด</div>
+            <div class="text-[11px] text-slate-500">พื้นที่จุดในวุ้น</div>
             <div id="lastCardArea" class="text-base font-bold text-slate-800 mt-0.5">0%</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Tab: Batch Upload (Full Image Analysis) -->
+    <!-- Tab: Batch Upload (Gel Only) -->
     <section id="tab-batch" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-base font-bold text-slate-900">อัปโหลดหลายรูปพร้อมกัน (วิเคราะห์เต็มรูป)</h2>
-          <p class="text-xs text-slate-500">นับทุกจุดเล็ก/ใหญ่/สีเข้ม/สีจาง/สีอื่นทั่วทั้งรูป และส่งออก CSV ได้</p>
+          <h2 class="text-base font-bold text-slate-900">อัปโหลดหลายรูปพร้อมกัน (วิเคราะห์เฉพาะในวุ้น)</h2>
+          <p class="text-xs text-slate-500">ระบบตัดเฉพาะเนื้อแผ่นวุ้น TTC-Agar นับทุกจุด (เล็ก/ใหญ่/เข้ม/จาง/สีอื่น = 1 จุด) และส่งออก CSV ได้</p>
         </div>
         <div class="flex items-center gap-2">
           <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-[#0b63ce] hover:bg-blue-700 text-white text-xs font-semibold transition">
@@ -176,11 +176,11 @@
         <table class="w-full text-left text-xs sm:text-sm">
           <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
             <tr>
-              <th class="py-2.5 px-3">ภาพ</th>
+              <th class="py-2.5 px-3">ภาพวุ้น</th>
               <th class="py-2.5 px-3">ไฟล์</th>
               <th class="py-2.5 px-3">ผลประเมิน</th>
               <th class="py-2.5 px-3 text-right">จำนวนจุด</th>
-              <th class="py-2.5 px-3 text-right">% พื้นที่จุด</th>
+              <th class="py-2.5 px-3 text-right">% ในวุ้น</th>
             </tr>
           </thead>
           <tbody id="batchTableBody" class="divide-y divide-slate-100">
@@ -207,23 +207,15 @@
 
     <!-- Tab: Calibration -->
     <section id="tab-calib" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
-      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานความไวการนับจุดและเกณฑ์ระดับ</h2>
+      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานความไวการนับจุดในวุ้นและเกณฑ์ระดับ</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
         <div>
-          <label class="block text-slate-600 mb-1">ความไวต่อความต่างจากพื้นหลัง (Sensitivity: <span id="sensLabel">22</span>)</label>
-          <input id="sensInput" type="range" min="8" max="65" value="22" class="w-full accent-[#0b63ce]" />
+          <label class="block text-slate-600 mb-1">ความไวจับจุดในวุ้น (Sensitivity: <span id="sensLabel">24</span>)</label>
+          <input id="sensInput" type="range" min="10" max="70" value="24" class="w-full accent-[#0b63ce]" />
         </div>
         <div>
           <label class="block text-slate-600 mb-1">ขนาดจุดขั้นต่ำ (Min Area px: <span id="areaValLabel">1</span>)</label>
           <input id="minAreaInput" type="range" min="1" max="15" value="1" class="w-full accent-[#0b63ce]" />
-        </div>
-        <div>
-          <label class="block text-slate-600 mb-1">ความกว้างกรอบกล้องสด (% ภาพ: <span id="roiWLabel">36</span>%)</label>
-          <input id="roiWInput" type="range" min="15" max="80" value="36" class="w-full accent-[#0b63ce]" />
-        </div>
-        <div>
-          <label class="block text-slate-600 mb-1">ความสูงกรอบกล้องสด (% ภาพ: <span id="roiHLabel">62</span>%)</label>
-          <input id="roiHInput" type="range" min="20" max="90" value="62" class="w-full accent-[#0b63ce]" />
         </div>
         <div>
           <label class="block text-slate-600 mb-1">เกณฑ์จุดระดับ 10³ (Ref 10³ Dots: <span id="ref103Label">15</span>)</label>
@@ -243,7 +235,7 @@
         </div>
       </div>
       <p class="text-xs text-slate-500">
-        ค่า Sensitivity ยิ่งต่ำ ยิ่งจับจุดจางๆ ได้มากขึ้น (ทุกจุดที่พบ ไม่ว่าจะเล็กหรือใหญ่ หรือสีเข้ม/จาง/สีอื่น จะนับเป็น 1 จุดเท่ากัน)
+        ระบบจะค้นหาเฉพาะพื้นที่แผ่นวุ้นสีเหลือง/ส้ม/วุ้น TTC-Agar แล้วนับทุกจุดภายในแผ่นวุ้นเท่านั้น (เล็กหรือใหญ่ หรือสีเข้ม/จาง/สีอื่น นับเป็น 1 จุดเท่ากัน)
       </p>
     </section>
 
@@ -272,7 +264,7 @@
     <div class="flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/80 to-transparent text-white z-10">
       <div class="flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
-        <span class="text-sm font-semibold">สแกนสด TTC-Agar (ตัดเฉพาะในกรอบ)</span>
+        <span class="text-sm font-semibold">สแกนสด TTC-Agar (วิเคราะห์เฉพาะในวุ้น)</span>
       </div>
       <button
         type="button"
@@ -339,11 +331,11 @@
 
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-            <div class="text-[11px] text-slate-500">จำนวนจุด</div>
+            <div class="text-[11px] text-slate-500">จำนวนจุดในวุ้น</div>
             <div id="modalDotsCount" class="text-sm font-bold text-[#0b63ce] mt-0.5">0 จุด</div>
           </div>
           <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-            <div class="text-[11px] text-slate-500">พื้นที่จุด</div>
+            <div class="text-[11px] text-slate-500">พื้นที่จุดในวุ้น</div>
             <div id="modalRedArea" class="text-sm font-bold text-slate-900 mt-0.5">0.00%</div>
           </div>
           <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
@@ -384,10 +376,8 @@
   <script>
     (() => {
       // --- Calibration State ---
-      let sensitivity = 22;
+      let sensitivity = 24;
       let minSpotArea = 1;
-      let roiWidthPct = 36;
-      let roiHeightPct = 62;
       let refDots = {
         d10_3: 15,
         d10_4: 55,
@@ -440,11 +430,6 @@
       const sensLabel = document.getElementById("sensLabel");
       const areaValLabel = document.getElementById("areaValLabel");
 
-      const roiWInput = document.getElementById("roiWInput");
-      const roiHInput = document.getElementById("roiHInput");
-      const roiWLabel = document.getElementById("roiWLabel");
-      const roiHLabel = document.getElementById("roiHLabel");
-
       const ref103Input = document.getElementById("ref103Input");
       const ref104Input = document.getElementById("ref104Input");
       const ref105Input = document.getElementById("ref105Input");
@@ -475,16 +460,6 @@
         areaValLabel.textContent = minSpotArea;
       });
 
-      roiWInput.addEventListener("input", () => {
-        roiWidthPct = Number(roiWInput.value);
-        roiWLabel.textContent = roiWidthPct;
-      });
-
-      roiHInput.addEventListener("input", () => {
-        roiHeightPct = Number(roiHInput.value);
-        roiHLabel.textContent = roiHeightPct;
-      });
-
       function syncRefDots() {
         refDots.d10_3 = Number(ref103Input.value);
         refDots.d10_4 = Math.max(refDots.d10_3 + 10, Number(ref104Input.value));
@@ -501,6 +476,115 @@
       [ref103Input, ref104Input, ref105Input, ref106Input].forEach((el) => {
         el.addEventListener("input", syncRefDots);
       });
+
+      // --- RGB -> HSV ---
+      function rgbToHsv(r, g, b) {
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const d = max - min;
+        let h = 0;
+        if (d !== 0) {
+          if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+          else if (max === g) h = ((b - r) / d + 2) * 60;
+          else h = ((r - g) / d + 4) * 60;
+        }
+        const s = max === 0 ? 0 : (d / max) * 255;
+        const v = max * 255;
+        return { h, s, v };
+      }
+
+      // --- Extract Only TTC-Agar Gel Region (ตัดด้ามพลาสติกสีขาวและพื้นหลังรอบนอก) ---
+      function extractAgarGelRegion(sourceCanvas) {
+        const w = sourceCanvas.width;
+        const h = sourceCanvas.height;
+        const ctx = sourceCanvas.getContext("2d");
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+
+        // หาพิกเซลที่มีโทนสีของแผ่นวุ้น TTC-Agar (เหลือง / ส้ม / น้ำตาลอ่อน / โคโลนีในวุ้น)
+        // และไม่ใช่วัสดุสีขาว/เทาจืดสนิทของด้ามพลาสติกหรือฉากหลัง
+        const gelMask = new Uint8Array(w * h);
+        let gelPixelCount = 0;
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            const r = data[idx];
+            const g = data[idx + 1];
+            const b = data[idx + 2];
+            const { h: hue, s, v } = rgbToHsv(r, g, b);
+
+            // เนื้อวุ้น TTC-Agar มักมีสีเหลือง-ส้ม-น้ำตาล-แดง หรือมีความต่างระหว่าง R กับ B ชัดเจน
+            const isAgarTone =
+              (hue >= 5 && hue <= 65 && s >= 25 && v >= 55) ||
+              ((r - b) >= 22 && v >= 50 && s >= 20);
+
+            if (isAgarTone) {
+              gelMask[y * w + x] = 1;
+              gelPixelCount++;
+            }
+          }
+        }
+
+        // หากหาเนื้อวุ้นได้เพียงพอ ให้ครอบขอบเขตแผ่นวุ้น (Bounding Box) พร้อมเผื่อขอบเล็กน้อย
+        if (gelPixelCount > (w * h * 0.015)) {
+          // ใช้ค่าสถิติแบบเปอร์เซ็นไทล์ (5% - 95%) เพื่อลดจุดกระเด็นนอกแผ่นวุ้น
+          const xs = [];
+          const ys = [];
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              if (gelMask[y * w + x] === 1) {
+                xs.push(x);
+                ys.push(y);
+              }
+            }
+          }
+          xs.sort((a, b) => a - b);
+          ys.sort((a, b) => a - b);
+
+          const x1 = Math.max(0, xs[Math.floor(xs.length * 0.04)] || 0);
+          const x2 = Math.min(w, xs[Math.min(xs.length - 1, Math.ceil(xs.length * 0.96))] || w);
+          const y1 = Math.max(0, ys[Math.floor(ys.length * 0.04)] || 0);
+          const y2 = Math.min(h, ys[Math.min(ys.length - 1, Math.ceil(ys.length * 0.96))] || h);
+
+          // หดขอบด้านในอีกเล็กน้อย (4%) เพื่อตัดขอบด้ามพลาสติกที่ติดอยู่ริมวุ้นออกให้สนิท
+          const boxW = Math.max(20, x2 - x1);
+          const boxH = Math.max(20, y2 - y1);
+          const padX = Math.round(boxW * 0.04);
+          const padY = Math.round(boxH * 0.04);
+
+          const finalX = Math.max(0, x1 + padX);
+          const finalY = Math.max(0, y1 + padY);
+          const finalW = Math.max(16, (x2 - padX) - finalX);
+          const finalH = Math.max(16, (y2 - padY) - finalY);
+
+          const gelCanvas = document.createElement("canvas");
+          gelCanvas.width = finalW;
+          gelCanvas.height = finalH;
+          gelCanvas.getContext("2d").drawImage(
+            sourceCanvas,
+            finalX, finalY, finalW, finalH,
+            0, 0, finalW, finalH
+          );
+          return gelCanvas;
+        }
+
+        // กรณีถ่ายระยะชิดแผ่นวุ้นอยู่แล้ว ให้ครอปเฉพาะส่วนกลางที่เป็นเนื้อวุ้น
+        const padX = Math.round(w * 0.15);
+        const padY = Math.round(h * 0.15);
+        const fallbackW = Math.max(20, w - padX * 2);
+        const fallbackH = Math.max(20, h - padY * 2);
+        const fallbackCanvas = document.createElement("canvas");
+        fallbackCanvas.width = fallbackW;
+        fallbackCanvas.height = fallbackH;
+        fallbackCanvas.getContext("2d").drawImage(
+          sourceCanvas,
+          padX, padY, fallbackW, fallbackH,
+          0, 0, fallbackW, fallbackH
+        );
+        return fallbackCanvas;
+      }
 
       // --- Dot-Count Primary Classification (11 Levels) ---
       function classifyByDotCount(dotCount, spotRatio) {
@@ -550,20 +634,20 @@
         };
       }
 
-      // --- All-Spot Counter (เข้ม/จาง/เล็ก/ใหญ่/สีอื่น นับหมด จุดละ 1) ---
-      function countAllSpotsOnCanvas(targetCanvas) {
-        const w = targetCanvas.width;
-        const h = targetCanvas.height;
-        const ctx = targetCanvas.getContext("2d");
+      // --- Count All Spots Strictly Inside Agar Gel ---
+      function analyzeAgarGelCanvas(gelCanvas) {
+        const w = gelCanvas.width;
+        const h = gelCanvas.height;
+        const ctx = gelCanvas.getContext("2d");
         const imgData = ctx.getImageData(0, 0, w, h);
         const data = imgData.data;
         const totalPixels = w * h;
 
-        // 1. ประมาณสีพื้นหลังเฉลี่ย (Median-like sampling จากพิกเซลในภาพ) เพื่อรองรับแสงและเงาที่ต่างกัน
+        // 1. คำนวณสีพื้นหลังเฉลี่ยของเนื้อวุ้น TTC-Agar
         const rList = [];
         const gList = [];
         const bList = [];
-        const step = Math.max(1, Math.floor(totalPixels / 8000));
+        const step = Math.max(1, Math.floor(totalPixels / 6000));
         for (let i = 0; i < totalPixels; i += step) {
           const idx = i * 4;
           rList.push(data[idx]);
@@ -574,14 +658,13 @@
         gList.sort((a, b) => a - b);
         bList.sort((a, b) => a - b);
         const mid = Math.floor(rList.length / 2);
-        const bgR = rList[mid] || 200;
+        const bgR = rList[mid] || 210;
         const bgG = gList[mid] || 180;
         const bgB = bList[mid] || 100;
 
-        // 2. สร้าง mask ของจุดที่ต่างจากพื้นหลัง (นับทุกจุด ไม่จำกัดเฉพาะสีแดง และไม่สนเข้มหรือจาง)
+        // 2. ตรวจจับทุกจุดที่ต่างจากเนื้อวุ้น (นับทั้งสีเข้ม สีจาง สีอื่น ไม่จำกัดเฉพาะสีแดง)
         const mask = new Uint8Array(totalPixels);
         let spotPixels = 0;
-        const threshold = sensitivity;
 
         for (let i = 0; i < totalPixels; i++) {
           const idx = i * 4;
@@ -590,13 +673,13 @@
           const db = Math.abs(data[idx + 2] - bgB);
           const diff = (dr + dg + db) / 3;
 
-          if (diff >= threshold) {
+          if (diff >= sensitivity) {
             mask[i] = 1;
             spotPixels++;
           }
         }
 
-        // 3. นับจำนวนจุด (Connected Components): ทุกกลุ่มจุดที่ผ่านเกณฑ์ขนาดนับเป็น "1 จุด" เสมอ
+        // 3. นับทุกกลุ่มจุด: เล็กหรือใหญ่ หรือสีเข้ม/จาง/สีอื่น นับเป็น "1 จุด" เสมอ
         const visited = new Uint8Array(totalPixels);
         const boxes = [];
         let dotCount = 0;
@@ -636,7 +719,6 @@
               }
             }
 
-            // นับ 1 จุดทันที ไม่ว่าจุดจะเล็กหรือใหญ่
             if (area >= minSpotArea) {
               dotCount += 1;
               boxes.push({ minX, minY, maxX, maxY });
@@ -647,14 +729,14 @@
         const spotRatio = totalPixels > 0 ? spotPixels / totalPixels : 0;
         const classified = classifyByDotCount(dotCount, spotRatio);
 
-        // 4. วาดกรอบแสดงจุดที่นับได้ทั้งหมด
+        // 4. วาดผลลัพธ์เฉพาะเนื้อวุ้นที่ครอปมา
         const outCanvas = document.createElement("canvas");
         outCanvas.width = w;
         outCanvas.height = h;
         const outCtx = outCanvas.getContext("2d");
-        outCtx.drawImage(targetCanvas, 0, 0);
+        outCtx.drawImage(gelCanvas, 0, 0);
         outCtx.strokeStyle = "#22c55e";
-        outCtx.lineWidth = Math.max(1.2, Math.min(w, h) / 260);
+        outCtx.lineWidth = Math.max(1.2, Math.min(w, h) / 220);
 
         const drawLimit = Math.min(boxes.length, 3000);
         for (let i = 0; i < drawLimit; i++) {
@@ -669,35 +751,6 @@
           spotRatio,
           redAreaPercent: (spotRatio * 100).toFixed(2),
           annotatedCanvas: outCanvas
-        };
-      }
-
-      // --- Live Camera: Crop Center Framing Zone ---
-      function analyzeLiveCameraFrame(sourceCanvas) {
-        const srcW = sourceCanvas.width;
-        const srcH = sourceCanvas.height;
-
-        const roiW = Math.max(40, Math.round(srcW * (roiWidthPct / 100)));
-        const roiH = Math.max(40, Math.round(srcH * (roiHeightPct / 100)));
-        const roiX = Math.max(0, Math.round((srcW - roiW) / 2));
-        const roiY = Math.max(0, Math.round((srcH - roiH) / 2));
-
-        const roiCanvas = document.createElement("canvas");
-        roiCanvas.width = roiW;
-        roiCanvas.height = roiH;
-        roiCanvas.getContext("2d").drawImage(sourceCanvas, roiX, roiY, roiW, roiH, 0, 0, roiW, roiH);
-
-        return {
-          ...countAllSpotsOnCanvas(roiCanvas),
-          modeLabel: "โหมดกล้องสด (ตัดเฉพาะในกรอบกลาง)"
-        };
-      }
-
-      // --- Batch File Upload: Analyze Full Image ---
-      function analyzeFullImageCanvas(sourceCanvas) {
-        return {
-          ...countAllSpotsOnCanvas(sourceCanvas),
-          modeLabel: "โหมดอัปโหลดไฟล์ (วิเคราะห์เต็มรูป)"
         };
       }
 
@@ -745,14 +798,15 @@
 
         closeFullscreenCamera();
 
-        const analysis = analyzeLiveCameraFrame(snapCanvas);
+        const gelCanvas = extractAgarGelRegion(snapCanvas);
+        const analysis = analyzeAgarGelCanvas(gelCanvas);
         const nowText = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
         latestScanRecord = {
           id: Date.now(),
           time: nowText,
           sourceTitle: "TTC-Agar Live Scan",
-          modeLabel: analysis.modeLabel,
+          modeLabel: "วิเคราะห์เฉพาะในวุ้น (กล้องสด)",
           concentrationClass: analysis.concentrationClass,
           dotCount: analysis.dotCount,
           redAreaPercent: analysis.redAreaPercent,
@@ -806,14 +860,14 @@
           <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
             <div>
               <div class="font-bold text-[#0b63ce]">${item.concentrationClass} <span class="text-xs font-normal text-slate-500">per ml</span></div>
-              <div class="text-xs text-slate-500">เวลา ${item.time} • จำนวนจุด: ${item.dotCount} • พื้นที่จุด: ${item.redAreaPercent}%</div>
+              <div class="text-xs text-slate-500">เวลา ${item.time} • จุดในวุ้น: ${item.dotCount} • พื้นที่ในวุ้น: ${item.redAreaPercent}%</div>
               ${item.note ? `<div class="text-xs text-slate-700 mt-0.5">หมายเหตุ: ${item.note}</div>` : ""}
             </div>
           </div>
         `).join("");
       }
 
-      // --- Batch Processing (Full Image) ---
+      // --- Batch Processing (Extract Gel Region Only) ---
       batchFileInput.addEventListener("change", async (e) => {
         const files = Array.from(e.target.files || []);
         if (files.length === 0) return;
@@ -830,8 +884,9 @@
           fullCanvas.height = Math.round(img.height * scale);
           fullCanvas.getContext("2d").drawImage(img, 0, 0, fullCanvas.width, fullCanvas.height);
 
-          const res = analyzeFullImageCanvas(fullCanvas);
-          const thumbUrl = res.annotatedCanvas.toDataURL("image/jpeg", 0.8);
+          const gelCanvas = extractAgarGelRegion(fullCanvas);
+          const res = analyzeAgarGelCanvas(gelCanvas);
+          const thumbUrl = res.annotatedCanvas.toDataURL("image/jpeg", 0.85);
 
           batchResults.push({
             fileName: file.name,
@@ -840,7 +895,10 @@
             redAreaPercent: res.redAreaPercent,
             refHint: res.refHint,
             thumbUrl,
-            analysis: res
+            analysis: {
+              ...res,
+              modeLabel: "วิเคราะห์เฉพาะในวุ้น (อัปโหลดไฟล์)"
+            }
           });
         }
 
@@ -866,7 +924,7 @@
         batchTableBody.innerHTML = batchResults.map((row, idx) => `
           <tr class="cursor-pointer hover:bg-blue-50/40" data-batch-idx="${idx}">
             <td class="py-2 px-3">
-              <img src="${row.thumbUrl}" alt="${row.fileName}" class="w-12 h-12 object-cover rounded-lg border border-slate-200" />
+              <img src="${row.thumbUrl}" alt="${row.fileName}" class="w-12 h-14 object-contain bg-slate-100 rounded-lg border border-slate-200" />
             </td>
             <td class="py-2.5 px-3 font-medium text-slate-800 truncate max-w-[140px]">${row.fileName}</td>
             <td class="py-2.5 px-3 font-bold text-[#0b63ce]">${row.concentrationClass}</td>
@@ -899,7 +957,7 @@
 
       exportCsvBtn.addEventListener("click", () => {
         if (batchResults.length === 0) return;
-        const header = "File Name,Estimated Concentration (per ml),Detected Dots,Spot Area (%)\n";
+        const header = "File Name,Estimated Concentration (per ml),Detected Dots in Gel,Spot Area in Gel (%)\n";
         const rows = batchResults.map((r) =>
           `"${r.fileName.replace(/"/g, '""')}","${r.concentrationClass}",${r.dotCount},${r.redAreaPercent}`
         ).join("\n");
@@ -907,7 +965,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `ttc-agar-batch-${Date.now()}.csv`;
+        a.download = `ttc-agar-gel-only-${Date.now()}.csv`;
         a.click();
         URL.revokeObjectURL(url);
       });
