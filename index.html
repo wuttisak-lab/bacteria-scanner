@@ -1,1214 +1,813 @@
 <!DOCTYPE html>
-<html lang="th" class="h-full bg-slate-50">
+<html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TTC-Agar Bacteria Real-time Scanner & Batch Analyzer</title>
-
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            50: '#eff6ff',
-                            100: '#dbeafe',
-                            500: '#3b82f6',
-                            600: '#0b63ce',
-                            700: '#1d4ed8',
-                            800: '#1e40af',
-                        }
-                    },
-                    fontFamily: {
-                        sans: ['Prompt', 'Sarabun', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
-
-    <!-- Google Fonts: Prompt & Sarabun -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-    <!-- FontAwesome 6 Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <!-- SweetAlert2 -->
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-    <!-- Chart.js for visualization -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-    <style>
-        body {
-            font-family: 'Prompt', 'Sarabun', sans-serif;
-        }
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-        .scanner-viewfinder {
-            box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.65);
-        }
-        @keyframes pulse-border {
-            0%, 100% { border-color: rgba(11, 99, 206, 0.9); }
-            50% { border-color: rgba(239, 68, 68, 0.9); }
-        }
-        .scanner-frame {
-            animation: pulse-border 2.5s infinite;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BactScan Pro — TTC-Agar Bacteria Scanner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      font-family: 'Prompt', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body.camera-fullscreen-active {
+      overflow: hidden;
+      touch-action: none;
+    }
+    .card-soft {
+      box-shadow: 0 4px 20px -4px rgba(11, 99, 206, 0.08), 0 1px 4px rgba(15, 23, 42, 0.05);
+    }
+  </style>
 </head>
-<body class="h-full text-slate-800 flex flex-col md:flex-row overflow-x-hidden">
+<body class="bg-slate-50 text-slate-800 min-h-screen">
 
-    <!-- SIDEBAR NAVIGATION -->
-    <aside class="w-full md:w-64 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex-shrink-0 z-30 shadow-sm flex flex-col justify-between">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#0b63ce] text-white flex items-center justify-center font-bold shadow-sm">
+          BS
+        </div>
         <div>
-            <!-- Logo & Brand Header -->
-            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
-                <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-blue-400 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
-                        <i class="fa-solid fa-[#0b63ce] fa-bacteria text-xl text-white"></i>
-                    </div>
-                    <div>
-                        <h1 class="font-bold text-slate-900 text-base leading-tight">BactScan Pro</h1>
-                        <p class="text-xs text-brand-600 font-medium">TTC-Agar Analyzer</p>
-                    </div>
-                </div>
-            </div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">BactScan Pro</h1>
+          <p class="text-xs text-slate-500">TTC-Agar Bacteria Real-Time Scanner</p>
+        </div>
+      </div>
+      <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#0b63ce] text-xs font-semibold border border-blue-100">
+        v2.5 Fullscreen
+      </span>
+    </div>
+  </header>
 
-            <!-- Navigation Links -->
-            <nav class="p-3 space-y-1.5">
-                <button onclick="switchTab('camera')" id="nav-camera" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 bg-brand-50 text-brand-600 shadow-sm">
-                    <i class="fa-solid fa-camera text-lg w-6"></i>
-                    <span>ถ่ายรูปสแกนสด (Live)</span>
-                </button>
+  <!-- Main Container -->
+  <main class="max-w-3xl mx-auto px-4 py-5 space-y-5">
 
-                <button onclick="switchTab('batch')" id="nav-batch" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-                    <i class="fa-solid fa-images text-lg w-6"></i>
-                    <span>อัปโหลดหลายไฟล์ (Batch)</span>
-                </button>
+    <!-- Menu Navigation -->
+    <section class="bg-white rounded-2xl p-3 border border-slate-200/80 card-soft space-y-1.5">
+      <button
+        type="button"
+        id="liveScanNavBtn"
+        class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0b63ce] font-semibold text-sm transition">
+        <span class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-lg bg-[#0b63ce] text-white flex items-center justify-center">📷</span>
+          <span>ถ่ายรูปสแกนสด (Live)</span>
+        </span>
+        <span class="text-xs bg-[#0b63ce] text-white px-2.5 py-0.5 rounded-full">เต็มจอ</span>
+      </button>
 
-                <button onclick="switchTab('history')" id="nav-history" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-                    <i class="fa-solid fa-clock-rotate-left text-lg w-6"></i>
-                    <span>ประวัติการวิเคราะห์</span>
-                </button>
+      <button
+        type="button"
+        data-tab-btn="batch"
+        class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl hover:bg-slate-100 text-slate-700 font-medium text-sm transition">
+        <span class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">🗂️</span>
+          <span>อัปโหลดหลายไฟล์ (Batch)</span>
+        </span>
+        <span class="text-xs text-slate-400">หลายรูป</span>
+      </button>
 
-                <button onclick="switchTab('calibration')" id="nav-calibration" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-                    <i class="fa-solid fa-sliders text-lg w-6"></i>
-                    <span>การเทียบมาตรฐาน (Calib)</span>
-                </button>
+      <button
+        type="button"
+        data-tab-btn="history"
+        class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl hover:bg-slate-100 text-slate-700 font-medium text-sm transition">
+        <span class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">🕒</span>
+          <span>ประวัติการวิเคราะห์</span>
+        </span>
+        <span id="historyCountBadge" class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
+      </button>
 
-                <button onclick="switchTab('guide')" id="nav-guide" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-                    <i class="fa-solid fa-book-open text-lg w-6"></i>
-                    <span>คู่มือสเกลอ้างอิง</span>
-                </button>
-            </nav>
+      <button
+        type="button"
+        data-tab-btn="calib"
+        class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl hover:bg-slate-100 text-slate-700 font-medium text-sm transition">
+        <span class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">⚙️</span>
+          <span>การเทียบมาตรฐาน (Calib)</span>
+        </span>
+        <span class="text-xs text-slate-400">HSV / จุด</span>
+      </button>
+
+      <button
+        type="button"
+        data-tab-btn="guide"
+        class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl hover:bg-slate-100 text-slate-700 font-medium text-sm transition">
+        <span class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">📖</span>
+          <span>คู่มือสเกลอ้างอิง</span>
+        </span>
+        <span class="text-xs text-slate-400">N/D – 10⁷</span>
+      </button>
+
+      <div class="pt-2 px-2 flex items-center justify-between text-xs text-slate-400 border-t border-slate-100">
+        <span class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          ระบบพร้อมใช้งาน
+        </span>
+        <span>TTC-Agar Scale</span>
+      </div>
+    </section>
+
+    <!-- Tab: Live / Quick Scan Summary -->
+    <section id="tab-live" class="tab-panel bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">ถ่ายรูปสแกนและประมวลผลสด</h2>
+          <p class="text-xs text-slate-500 mt-0.5">กดปุ่มด้านล่างเพื่อเปิดกล้องเต็มจอ และแสดงผลลัพธ์ทันทีหลังถ่ายรูป</p>
+        </div>
+        <button
+          type="button"
+          id="openCamQuickBtn"
+          class="shrink-0 px-4 py-2.5 rounded-xl bg-[#0b63ce] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          เปิดกล้องเต็มจอ
+        </button>
+      </div>
+
+      <!-- Last Scan Preview Card -->
+      <div id="lastResultCard" class="hidden rounded-2xl border border-blue-100 bg-blue-50/40 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-[#0b63ce]">ผลการสแกนล่าสุด</span>
+          <button type="button" id="reopenLastResultBtn" class="text-xs font-semibold text-[#0b63ce] underline">
+            ดูหน้าต่างผลลัพธ์
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200/70">
+            <div class="text-[11px] text-slate-500">ระดับเชื้อ</div>
+            <div id="lastCardClass" class="text-base font-bold text-[#0b63ce] mt-0.5">-</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200/70">
+            <div class="text-[11px] text-slate-500">จำนวนจุด</div>
+            <div id="lastCardDots" class="text-base font-bold text-slate-800 mt-0.5">0</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200/70">
+            <div class="text-[11px] text-slate-500">พื้นที่สีแดง</div>
+            <div id="lastCardArea" class="text-base font-bold text-slate-800 mt-0.5">0%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Batch Upload -->
+    <section id="tab-batch" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">อัปโหลดหลายรูปพร้อมกัน (Batch)</h2>
+          <p class="text-xs text-slate-500">เลือกหลายไฟล์ภาพเพื่อประมวลผลและส่งออกเป็น CSV</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-[#0b63ce] hover:bg-blue-700 text-white text-xs font-semibold transition">
+            เลือกรูปภาพ
+            <input type="file" id="batchFileInput" accept="image/*" multiple class="hidden" />
+          </label>
+          <button
+            type="button"
+            id="exportCsvBtn"
+            disabled
+            class="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold transition">
+            ดาวน์โหลด CSV
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+            <tr>
+              <th class="py-2.5 px-3">ไฟล์</th>
+              <th class="py-2.5 px-3">ผลประเมิน</th>
+              <th class="py-2.5 px-3 text-right">จุด</th>
+              <th class="py-2.5 px-3 text-right">% แดง</th>
+            </tr>
+          </thead>
+          <tbody id="batchTableBody" class="divide-y divide-slate-100">
+            <tr>
+              <td colspan="4" class="py-6 text-center text-slate-400">ยังไม่มีไฟล์ที่ประมวลผล</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab: History -->
+    <section id="tab-history" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">ประวัติการวิเคราะห์</h2>
+        <button type="button" id="clearHistoryBtn" class="text-xs text-rose-600 hover:underline font-medium">
+          ล้างประวัติ
+        </button>
+      </div>
+      <div id="historyList" class="space-y-2.5 text-sm">
+        <p class="text-slate-400 text-center py-6">ยังไม่มีประวัติการสแกน</p>
+      </div>
+    </section>
+
+    <!-- Tab: Calibration -->
+    <section id="tab-calib" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
+      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานการตรวจจับสีแดง</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+        <div>
+          <label class="block text-slate-600 mb-1">ความเข้มสีขั้นต่ำ (Min Saturation: <span id="satValLabel">65</span>)</label>
+          <input id="minSatInput" type="range" min="20" max="200" value="65" class="w-full accent-[#0b63ce]" />
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">ขนาดจุดขั้นต่ำ (Min Area px: <span id="areaValLabel">3</span>)</label>
+          <input id="minAreaInput" type="range" min="1" max="30" value="3" class="w-full accent-[#0b63ce]" />
+        </div>
+      </div>
+      <p class="text-xs text-slate-500">
+        ปรับค่าให้เหมาะกับแสงไฟและสีของแผ่น TTC-Agar หน้างาน เพื่อให้การนับจุดสีแดงและสัดส่วนพื้นที่สีแดงแม่นยำขึ้น
+      </p>
+    </section>
+
+    <!-- Tab: Scale Guide -->
+    <section id="tab-guide" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-3">
+      <h2 class="text-base font-bold text-slate-900">สเกลการแสดงผลปริมาณเชื้อแบคทีเรีย</h2>
+      <div class="flex flex-wrap gap-2 text-xs font-semibold">
+        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">N/D</span>
+        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0b63ce]">&lt;10^3</span>
+        <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-[#0b63ce]">10^3</span>
+        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0b63ce]">&lt;10^4</span>
+        <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-[#0b63ce]">10^4</span>
+        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0b63ce]">&lt;10^5</span>
+        <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-[#0b63ce]">10^5</span>
+        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0b63ce]">&lt;10^6</span>
+        <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-[#0b63ce]">10^6</span>
+        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0b63ce]">&lt;10^7</span>
+        <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-[#0b63ce]">10^7</span>
+      </div>
+      <p class="text-xs text-slate-500">
+        ระบบคำนวณจากสัดส่วนพื้นที่สีแดง (% Red Area) ความหนาแน่นจุดต่อพื้นที่ และจำนวนจุดที่ตรวจจับได้ เทียบกับแถบอ้างอิง TTC-Agar (10³ – 10⁷ per ml)
+      </p>
+    </section>
+
+  </main>
+
+  <!-- FULL-SCREEN LIVE CAMERA OVERLAY -->
+  <div id="fullscreenCameraModal" class="fixed inset-0 z-50 hidden bg-black flex flex-col justify-between select-none">
+    <div class="flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/80 to-transparent text-white z-10">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+        <span class="text-sm font-semibold">สแกนสด TTC-Agar (เต็มจอ)</span>
+      </div>
+      <button
+        type="button"
+        id="closeFullscreenCameraBtn"
+        class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-medium backdrop-blur-sm transition">
+        ✕ ปิดกล้อง
+      </button>
+    </div>
+
+    <div class="relative flex-1 w-full h-full overflow-hidden flex items-center justify-center bg-black">
+      <video
+        id="fullscreenVideo"
+        autoplay
+        playsinline
+        muted
+        class="w-full h-full object-cover">
+      </video>
+
+      <!-- Target Framing Guide -->
+      <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6">
+        <div class="w-44 h-80 max-h-[68vh] border-2 border-dashed border-amber-300 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.38)] flex items-end justify-center pb-3">
+          <span class="px-3 py-1 rounded-full bg-black/75 text-amber-200 text-xs font-medium text-center">
+            วางแผ่นวุ้นสีเหลืองให้อยู่ในกรอบ
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-6 py-6 bg-gradient-to-t from-black/90 to-transparent flex items-center justify-center z-10">
+      <button
+        type="button"
+        id="captureFullscreenBtn"
+        class="w-20 h-20 rounded-full border-4 border-white bg-[#0b63ce] hover:bg-blue-600 active:scale-95 text-white font-bold text-sm shadow-2xl flex items-center justify-center transition">
+        ถ่ายรูป
+      </button>
+    </div>
+  </div>
+
+  <!-- INSTANT RESULT OVERLAY MODAL (N/D TO 10^7) -->
+  <div id="resultOverlayModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-slate-200 my-auto">
+      <!-- Modal Top -->
+      <div class="px-5 py-4 bg-[#0b63ce] text-white flex items-center justify-between">
+        <div>
+          <div class="text-xs text-blue-100">ผลการวิเคราะห์ปริมาณเชื้อแบคทีเรีย</div>
+          <div class="text-base font-bold">TTC-Agar Instant Result</div>
+        </div>
+        <button
+          type="button"
+          id="closeResultModalBtn"
+          class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-sm font-bold transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 space-y-4">
+        <!-- Main Scale Badge -->
+        <div class="rounded-2xl bg-blue-50 border border-blue-100 p-4 text-center">
+          <div class="text-xs font-medium text-slate-500">ระดับปริมาณเชื้อที่ประเมินได้</div>
+          <div id="modalResultClass" class="text-3xl font-extrabold text-[#0b63ce] mt-1">10^3</div>
+          <div class="text-xs text-slate-500 mt-0.5">per ml (เทียบสเกลอ้างอิง TTC-Agar)</div>
         </div>
 
-        <!-- System Status Footer -->
-        <div class="p-4 border-t border-slate-100 bg-slate-50/50">
-            <div class="flex items-center justify-between text-xs text-slate-500">
-                <span class="flex items-center">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-1.5"></span>
-                    ระบบพร้อมใช้งาน
-                </span>
-                <span class="font-mono">v2.4 Canvas HSV</span>
-            </div>
+        <!-- Annotated Image -->
+        <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+          <canvas id="resultAnnotatedCanvas" class="w-full max-h-64 object-contain mx-auto block"></canvas>
         </div>
-    </aside>
 
-    <!-- MAIN CONTENT AREA -->
-    <main class="flex-1 flex flex-col h-full overflow-y-auto bg-slate-50">
-
-        <!-- HEADER BAR (Mobile Friendly) -->
-        <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-20">
-            <div>
-                <h2 id="page-title" class="text-xl font-bold text-slate-900">ถ่ายรูปสแกนและประมวลผลสด</h2>
-                <p id="page-subtitle" class="text-xs text-slate-500">ใช้กล้องสแกนแผ่น TTC-Agar เพื่อประมาณปริมาณเชื้อแบคทีเรียทันที</p>
-            </div>
-            <div class="flex items-center space-x-2">
-                <button onclick="openCalibrationModal()" class="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors flex items-center gap-1.5">
-                    <i class="fa-solid fa-gear text-slate-500"></i>
-                    <span class="hidden sm:inline">ตั้งค่า Threshold</span>
-                </button>
-            </div>
-        </header>
-
-        <!-- CONTAINER FOR TAB CONTENT -->
-        <div class="p-4 md:p-6 space-y-6 max-w-7xl w-full mx-auto flex-1">
-
-            <!-- TAB 1: LIVE CAMERA SCANNER -->
-            <section id="tab-camera" class="tab-content space-y-6">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    
-                    <!-- Camera Preview & Scanning Box -->
-                    <div class="lg:col-span-7 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col items-center justify-between">
-                        <div class="w-full flex items-center justify-between mb-3 px-1">
-                            <span class="text-xs font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                                <i class="fa-solid fa-video text-brand-600"></i> กล้องสด (Live Camera Feed)
-                            </span>
-                            <div class="flex items-center space-x-2">
-                                <button id="btn-switch-cam" onclick="switchCamera()" class="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200">
-                                    <i class="fa-solid fa-arrows-rotate mr-1"></i> สลับกล้อง
-                                </button>
-                                <button id="btn-upload-single" onclick="triggerSingleFileInput()" class="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200">
-                                    <i class="fa-solid fa-file-arrow-up mr-1"></i> เลือกรูป
-                                </button>
-                                <input type="file" id="single-file-input" accept="image/*" class="hidden" onchange="handleSingleFileSelect(event)">
-                            </div>
-                        </div>
-
-                        <!-- Camera Viewport Container -->
-                        <div class="relative w-full aspect-[3/4] max-h-[520px] bg-slate-950 rounded-xl overflow-hidden flex items-center justify-center">
-                            
-                            <!-- Video Stream -->
-                            <video id="webcam-video" autoplay playsinline class="w-full h-full object-cover"></video>
-
-                            <!-- Live Framing Overlay for Agar Strip -->
-                            <div id="camera-overlay" class="absolute inset-0 pointer-events-none flex items-center justify-center">
-                                <div class="w-[60%] h-[80%] rounded-2xl border-2 border-dashed border-brand-500/80 scanner-frame relative flex flex-col justify-between p-3 bg-slate-900/10">
-                                    <div class="flex justify-between items-center">
-                                        <span class="text-[10px] bg-brand-600/80 text-white px-2 py-0.5 rounded font-mono">TTC-Agar Target Zone</span>
-                                        <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
-                                    </div>
-                                    <p class="text-center text-xs text-white/90 bg-slate-900/70 px-2 py-1 rounded-md backdrop-blur-sm">
-                                        วางแผ่นวุ้นสีเหลืองให้อยู่ในกรอบนี้
-                                    </p>
-                                </div>
-                            </div>
-
-                            <!-- Processing Spinner -->
-                            <div id="cam-loading" class="hidden absolute inset-0 bg-slate-950/70 backdrop-blur-sm flex flex-col items-center justify-center text-white z-10">
-                                <i class="fa-solid fa-spinner fa-spin text-4xl text-brand-500 mb-3"></i>
-                                <p class="text-sm font-medium">กำลังประมวลผลนับจุดแบคทีเรีย...</p>
-                            </div>
-                        </div>
-
-                        <!-- Camera Action Buttons -->
-                        <div class="w-full mt-4 flex items-center justify-center gap-3">
-                            <button id="btn-capture" onclick="captureAndAnalyze()" class="flex-1 py-3 px-6 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-lg shadow-brand-600/30 transition-all flex items-center justify-center gap-2">
-                                <i class="fa-solid fa-camera-retro text-lg"></i>
-                                <span>ถ่ายภาพและประมวลผลสด</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Instant Result Panel -->
-                    <div class="lg:col-span-5 space-y-4">
-                        <!-- Result Card -->
-                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm relative overflow-hidden">
-                            <div class="flex items-center justify-between mb-4">
-                                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                                    <i class="fa-solid fa-square-poll-vertical text-brand-600"></i> ผลการประมวลผล (Result)
-                                </h3>
-                                <span id="res-timestamp" class="text-[11px] text-slate-400 font-mono">--:--:--</span>
-                            </div>
-
-                            <!-- Main Result Banner -->
-                            <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-5 rounded-xl mb-4 text-center relative overflow-hidden shadow-inner">
-                                <p class="text-xs text-slate-400 mb-1 font-medium">ปริมาณเชื้อแบคทีเรียโดยประมาณ (TTC-Agar Scale)</p>
-                                <div id="res-scale-badge" class="text-3xl md:text-4xl font-extrabold text-amber-400 font-mono my-1">
-                                    N/D
-                                </div>
-                                <p id="res-scale-desc" class="text-xs text-slate-300">กดปุ่ม "ถ่ายภาพและประมวลผลสด" เพื่อเริ่มวิเคราะห์</p>
-                            </div>
-
-                            <!-- Analysis Metrics Grid -->
-                            <div class="grid grid-cols-2 gap-3 mb-4">
-                                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
-                                    <span class="text-xs text-slate-500 block mb-1">จำนวนจุดที่นับได้ (Colonies)</span>
-                                    <div class="flex items-baseline gap-1">
-                                        <span id="res-dot-count" class="text-2xl font-bold text-slate-900 font-mono">0</span>
-                                        <span class="text-xs text-slate-500">จุด</span>
-                                    </div>
-                                </div>
-                                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
-                                    <span class="text-xs text-slate-500 block mb-1">พื้นที่สีแดง (% Red Area)</span>
-                                    <div class="flex items-baseline gap-1">
-                                        <span id="res-red-ratio" class="text-2xl font-bold text-brand-600 font-mono">0.00</span>
-                                        <span class="text-xs text-slate-500">%</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Processed Canvas Overlay Preview -->
-                            <div>
-                                <label class="text-xs font-semibold text-slate-600 mb-2 block flex items-center justify-between">
-                                    <span>ภาพผลลัพธ์ไฮไลท์จุดตรวจพบ</span>
-                                    <span class="text-[10px] text-emerald-600 font-normal"><i class="fa-solid fa-circle-check"></i> Contour Highlight</span>
-                                </label>
-                                <div class="w-full aspect-[4/3] bg-slate-100 rounded-xl overflow-hidden border border-slate-200 relative flex items-center justify-center">
-                                    <canvas id="canvas-processed" class="max-w-full max-h-full object-contain"></canvas>
-                                    <p id="processed-placeholder" class="text-xs text-slate-400 absolute">ยังไม่มีภาพที่ประมวลผล</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Calibration Reference Summary -->
-                        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm text-xs space-y-2">
-                            <div class="flex justify-between text-slate-600 font-medium pb-2 border-b border-slate-100">
-                                <span>เกณฑ์สเกลอ้างอิง (Reference Benchmarks)</span>
-                                <span class="text-brand-600">5 Levels</span>
-                            </div>
-                            <div class="grid grid-cols-5 gap-1 text-center font-mono text-[11px] pt-1">
-                                <div class="bg-slate-50 p-1.5 rounded">10³<br><span class="text-[9px] text-slate-400">~0.5%</span></div>
-                                <div class="bg-slate-50 p-1.5 rounded">10⁴<br><span class="text-[9px] text-slate-400">~2.8%</span></div>
-                                <div class="bg-slate-50 p-1.5 rounded">10⁵<br><span class="text-[9px] text-slate-400">~12.5%</span></div>
-                                <div class="bg-slate-50 p-1.5 rounded">10⁶<br><span class="text-[9px] text-slate-400">~31.0%</span></div>
-                                <div class="bg-slate-50 p-1.5 rounded">10⁷<br><span class="text-[9px] text-slate-400">~55.0%</span></div>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-            </section>
-
-            <!-- TAB 2: BATCH PROCESSING MULTI-FILE UPLOAD -->
-            <section id="tab-batch" class="tab-content hidden space-y-6">
-                <!-- Dropzone Area -->
-                <div class="bg-white rounded-2xl p-8 border-2 border-dashed border-slate-300 hover:border-brand-500 transition-colors shadow-sm text-center cursor-pointer relative"
-                     id="batch-dropzone"
-                     onclick="document.getElementById('batch-file-input').click()"
-                     ondragover="handleDragOver(event)"
-                     ondragleave="handleDragLeave(event)"
-                     ondrop="handleBatchDrop(event)">
-                    
-                    <input type="file" id="batch-file-input" multiple accept="image/*" class="hidden" onchange="handleBatchFileSelect(event)">
-                    
-                    <div class="w-16 h-16 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mx-auto mb-4 text-2xl">
-                        <i class="fa-solid fa-cloud-arrow-up"></i>
-                    </div>
-                    <h3 class="text-base font-bold text-slate-900 mb-1">ลากและวางรูปภาพภาพแผ่นวุ้นหลายภาพที่นี่</h3>
-                    <p class="text-xs text-slate-500 max-w-md mx-auto mb-4">รองรับไฟล์ JPG, PNG, WEBP สามารถเลือกและวิเคราะห์พร้อมกันได้หลายไฟล์ในครั้งเดียว</p>
-                    <button type="button" class="px-4 py-2 rounded-xl bg-brand-600 text-white font-medium text-xs shadow-md shadow-brand-500/20 hover:bg-brand-700 transition-all">
-                        <i class="fa-solid fa-folder-open mr-1.5"></i> เลือกรูปภาพหลายไฟล์
-                    </button>
-                </div>
-
-                <!-- Batch Progress & Actions -->
-                <div id="batch-summary-bar" class="hidden bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div class="flex items-center space-x-3">
-                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-brand-600 flex items-center justify-center font-bold text-base" id="batch-count-badge">
-                            0
-                        </div>
-                        <div>
-                            <h4 class="text-sm font-bold text-slate-900">รายการรูปภาพที่วิเคราะห์</h4>
-                            <p class="text-xs text-slate-500" id="batch-status-text">พร้อมประมวลผลข้อมูล</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center space-x-2 w-full sm:w-auto">
-                        <button onclick="exportBatchCSV()" class="flex-1 sm:flex-none px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-colors flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-file-excel"></i>
-                            <span>ส่งออก CSV</span>
-                        </button>
-                        <button onclick="printBatchReport()" class="flex-1 sm:flex-none px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-900 text-white transition-colors flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-print"></i>
-                            <span>พิมพ์รายงาน / PDF</span>
-                        </button>
-                        <button onclick="clearBatchResults()" class="px-3 py-2 text-xs font-semibold rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Batch Results Grid / Table -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px] font-semibold uppercase tracking-wider">
-                                    <th class="p-3.5">ลำดับ</th>
-                                    <th class="p-3.5">รูปตัวอย่าง</th>
-                                    <th class="p-3.5">ชื่อไฟล์</th>
-                                    <th class="p-3.5 text-center">ผลการประเมิน (per ml)</th>
-                                    <th class="p-3.5 text-right">จำนวนจุด (Colonies)</th>
-                                    <th class="p-3.5 text-right">พื้นที่สีแดง (% Area)</th>
-                                    <th class="p-3.5 text-center">จัดการ</th>
-                                </tr>
-                            </thead>
-                            <tbody id="batch-table-body" class="divide-y divide-slate-100 text-xs">
-                                <tr>
-                                    <td colspan="7" class="p-8 text-center text-slate-400">
-                                        ยังไม่มีข้อมูลรูปภาพ ให้เลือกอัปโหลดไฟล์หลายรูปด้านบนเพื่อประมวลผล
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- TAB 3: ANALYSIS HISTORY -->
-            <section id="tab-history" class="tab-content hidden space-y-6">
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-900">ประวัติการสแกนและประมวลผลย้อนหลัง</h3>
-                        <p class="text-xs text-slate-500">บันทึกผลการทดสอบทั้งหมดที่สแกนในเซสชันนี้</p>
-                    </div>
-                    <button onclick="clearHistory()" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors">
-                        <i class="fa-solid fa-trash-can mr-1"></i> ล้างประวัติทั้งหมด
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="history-grid">
-                    <div class="col-span-full text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-400 text-xs">
-                        ยังไม่มีประวัติการสแกนในระบบ
-                    </div>
-                </div>
-            </section>
-
-            <!-- TAB 4: CALIBRATION SETTINGS -->
-            <section id="tab-calibration" class="tab-content hidden space-y-6">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <!-- Threshold Controls -->
-                    <div class="lg:col-span-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
-                        <h3 class="text-sm font-bold text-slate-900 pb-3 border-b border-slate-100 flex items-center gap-2">
-                            <i class="fa-solid fa-sliders text-brand-600"></i> ตั้งค่าระบบตรวจจับสีแดง (HSV Color Range)
-                        </h3>
-
-                        <!-- Hue Range Slider -->
-                        <div class="space-y-2">
-                            <div class="flex justify-between text-xs font-medium text-slate-700">
-                                <span>ช่วงสีแดง Hue (0-180)</span>
-                                <span id="val-hue-range" class="font-mono text-brand-600">0-15 & 160-180</span>
-                            </div>
-                            <input type="range" id="param-hue" min="5" max="25" value="12" class="w-full accent-brand-600" oninput="updateCalibParams()">
-                        </div>
-
-                        <!-- Saturation Slider -->
-                        <div class="space-y-2">
-                            <div class="flex justify-between text-xs font-medium text-slate-700">
-                                <span>ความสดของสี Minimum Saturation</span>
-                                <span id="val-sat-min" class="font-mono text-brand-600">60</span>
-                            </div>
-                            <input type="range" id="param-sat" min="20" max="150" value="60" class="w-full accent-brand-600" oninput="updateCalibParams()">
-                        </div>
-
-                        <!-- Min Colony Pixel Size -->
-                        <div class="space-y-2">
-                            <div class="flex justify-between text-xs font-medium text-slate-700">
-                                <span>ขนาดจุดแบคทีเรียขั้นต่ำ (Min Dot Pixels)</span>
-                                <span id="val-min-area" class="font-mono text-brand-600">3 px</span>
-                            </div>
-                            <input type="range" id="param-min-area" min="1" max="20" value="3" class="w-full accent-brand-600" oninput="updateCalibParams()">
-                        </div>
-
-                        <div class="pt-4 border-t border-slate-100 flex justify-end gap-2">
-                            <button onclick="resetCalibration()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700">
-                                คืนค่าเริ่มต้น (Reset Default)
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Benchmark References Settings -->
-                    <div class="lg:col-span-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                        <h3 class="text-sm font-bold text-slate-900 pb-3 border-b border-slate-100 flex items-center gap-2">
-                            <i class="fa-solid fa-chart-line text-brand-600"></i> ค่าอ้างอิง % Red Area ของแต่ระดับ
-                        </h3>
-                        <p class="text-xs text-slate-500">ปรับแต่งค่าสัดส่วนพื้นที่สีแดงเพื่อปรับความไวในการจัดกลุ่มระดับ</p>
-
-                        <div class="space-y-3 font-mono text-xs">
-                            <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                                <span class="font-bold text-slate-800">ระดับ 10³ per ml</span>
-                                <div class="flex items-center gap-1">
-                                    <input type="number" step="0.1" id="calib-r3" value="0.5" class="w-20 px-2 py-1 border rounded text-right bg-white font-bold text-brand-600">
-                                    <span>% Area</span>
-                                </div>
-                            </div>
-
-                            <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                                <span class="font-bold text-slate-800">ระดับ 10⁴ per ml</span>
-                                <div class="flex items-center gap-1">
-                                    <input type="number" step="0.1" id="calib-r4" value="2.8" class="w-20 px-2 py-1 border rounded text-right bg-white font-bold text-brand-600">
-                                    <span>% Area</span>
-                                </div>
-                            </div>
-
-                            <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                                <span class="font-bold text-slate-800">ระดับ 10⁵ per ml</span>
-                                <div class="flex items-center gap-1">
-                                    <input type="number" step="0.1" id="calib-r5" value="12.5" class="w-20 px-2 py-1 border rounded text-right bg-white font-bold text-brand-600">
-                                    <span>% Area</span>
-                                </div>
-                            </div>
-
-                            <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                                <span class="font-bold text-slate-800">ระดับ 10⁶ per ml</span>
-                                <div class="flex items-center gap-1">
-                                    <input type="number" step="0.1" id="calib-r6" value="31.0" class="w-20 px-2 py-1 border rounded text-right bg-white font-bold text-brand-600">
-                                    <span>% Area</span>
-                                </div>
-                            </div>
-
-                            <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                                <span class="font-bold text-slate-800">ระดับ 10⁷ per ml</span>
-                                <div class="flex items-center gap-1">
-                                    <input type="number" step="0.1" id="calib-r7" value="55.0" class="w-20 px-2 py-1 border rounded text-right bg-white font-bold text-brand-600">
-                                    <span>% Area</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- TAB 5: GUIDE & REFERENCE CHART -->
-            <section id="tab-guide" class="tab-content hidden space-y-6">
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                    <h3 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">
-                        คู่มือการจำแนกสเกลแบคทีเรีย TTC-Agar
-                    </h3>
-                    
-                    <p class="text-xs text-slate-600 leading-relaxed">
-                        การทดสอบปริมาณเชื้อแบคทีเรียรวมด้วยวิธี Total Bacteria Count Agar (TTC-Agar) จะใช้ตัวตอบรับสภาวะสีแดง (Red dye) ที่ทำปฏิกิริยากับเอนไซม์ของแบคทีเรียกลายเป็นจุดสีแดง (Red colonies) บนพื้นวุ้นสีเหลือง
-                    </p>
-
-                    <!-- Scale Benchmark Cards Grid -->
-                    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 pt-2">
-                        <div class="bg-amber-50/50 p-3 rounded-xl border border-amber-200/60 text-center space-y-1">
-                            <span class="text-lg font-extrabold font-mono text-amber-700 block">10³</span>
-                            <span class="text-[11px] font-medium text-slate-600 block">จุดกระจายตัวห่าง</span>
-                            <span class="text-[10px] text-slate-400">~0.1 - 1.0% Area</span>
-                        </div>
-
-                        <div class="bg-amber-50/50 p-3 rounded-xl border border-amber-200/60 text-center space-y-1">
-                            <span class="text-lg font-extrabold font-mono text-amber-700 block">10⁴</span>
-                            <span class="text-[11px] font-medium text-slate-600 block">จุดเริ่มถี่ชัดเจน</span>
-                            <span class="text-[10px] text-slate-400">~1.1 - 5.0% Area</span>
-                        </div>
-
-                        <div class="bg-amber-50/50 p-3 rounded-xl border border-amber-200/60 text-center space-y-1">
-                            <span class="text-lg font-extrabold font-mono text-amber-700 block">10⁵</span>
-                            <span class="text-[11px] font-medium text-slate-600 block">จุดกระจายทั่วแผ่น</span>
-                            <span class="text-[10px] text-slate-400">~5.1 - 20.0% Area</span>
-                        </div>
-
-                        <div class="bg-amber-50/50 p-3 rounded-xl border border-amber-200/60 text-center space-y-1">
-                            <span class="text-lg font-extrabold font-mono text-amber-700 block">10⁶</span>
-                            <span class="text-[11px] font-medium text-slate-600 block">จุดหนาแน่นชิดกัน</span>
-                            <span class="text-[10px] text-slate-400">~20.1 - 42.0% Area</span>
-                        </div>
-
-                        <div class="bg-amber-50/50 p-3 rounded-xl border border-amber-200/60 text-center space-y-1">
-                            <span class="text-lg font-extrabold font-mono text-amber-700 block">10⁷</span>
-                            <span class="text-[11px] font-medium text-slate-600 block">จุดละเอียดหนาแน่นมาก</span>
-                            <span class="text-[10px] text-slate-400">> 42.0% Area</span>
-                        </div>
-                    </div>
-
-                    <!-- Scale Description Table -->
-                    <div class="pt-4">
-                        <h4 class="text-xs font-bold text-slate-800 mb-2">ตารางสรุปการแบ่งระดับ 11 ช่วง</h4>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs border border-slate-200 rounded-lg overflow-hidden">
-                                <thead class="bg-slate-100 font-semibold text-slate-700">
-                                    <tr>
-                                        <th class="p-2.5 border-b">ระดับสเกล</th>
-                                        <th class="p-2.5 border-b">ลักษณะการปรากฏของจุด</th>
-                                        <th class="p-2.5 border-b">การแปลผลความเสี่ยง</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-100 font-normal text-slate-600">
-                                    <tr>
-                                        <td class="p-2.5 font-bold font-mono text-emerald-600">N/D</td>
-                                        <td class="p-2.5">ไม่พบจุดสีแดง (Not Detected)</td>
-                                        <td class="p-2.5 text-emerald-600 font-medium">ปลอดภัยมาก / สะอาดสูง</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="p-2.5 font-bold font-mono text-emerald-600">&lt;10³ / 10³</td>
-                                        <td class="p-2.5">พบจุดน้อยมาก นับจุดได้ง่าย (ไม่เกิน ~15 จุด)</td>
-                                        <td class="p-2.5 text-emerald-600 font-medium">อยู่ในเกณฑ์มาตรฐานปลอดภัย</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="p-2.5 font-bold font-mono text-amber-600">&lt;10⁴ / 10⁴</td>
-                                        <td class="p-2.5">จุดกระจายตัวปานกลาง (ประมาณ 20-80 จุด)</td>
-                                        <td class="p-2.5 text-amber-600 font-medium">ควรเฝ้าระวัง / ตรวจสอบความสะอาด</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="p-2.5 font-bold font-mono text-orange-600">&lt;10⁵ / 10⁵</td>
-                                        <td class="p-2.5">จุดหนาแน่นทั่วแผ่นวุ้น (นับจุดได้เกิน 100+ จุด)</td>
-                                        <td class="p-2.5 text-orange-600 font-medium">เกินเกณฑ์มาตรฐานเล็กน้อย</td>
-                                    </tr>
-                                    <tr>
-                                        <td class="p-2.5 font-bold font-mono text-rose-600">&lt;10⁶ / 10⁶ / &lt;10⁷ / 10⁷</td>
-                                        <td class="p-2.5">จุดปะปนแน่นมากจนเริ่มกลายเป็นพื้นสีแดงผืนใหญ่</td>
-                                        <td class="p-2.5 text-rose-600 font-bold">ปนเปื้อนสูงมาก ไม่ผ่านเกณฑ์อย่างยิ่ง</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
+        <!-- Metrics -->
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
+            <div class="text-[11px] text-slate-500">จำนวนจุด</div>
+            <div id="modalDotsCount" class="text-sm font-bold text-slate-900 mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
+            <div class="text-[11px] text-slate-500">พื้นที่สีแดง</div>
+            <div id="modalRedArea" class="text-sm font-bold text-slate-900 mt-0.5">0.00%</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
+            <div class="text-[11px] text-slate-500">ความหนาแน่น</div>
+            <div id="modalDensity" class="text-sm font-bold text-slate-900 mt-0.5">0.0000</div>
+          </div>
         </div>
-    </main>
 
-    <!-- HIDDEN PROCESSING CANVAS -->
-    <canvas id="hidden-canvas" class="hidden"></canvas>
+        <!-- Optional Sample Note -->
+        <div>
+          <label for="sampleNoteInput" class="block text-xs font-medium text-slate-600 mb-1">
+            หมายเหตุ / จุดเก็บตัวอย่าง (ไม่บังคับ)
+          </label>
+          <input
+            id="sampleNoteInput"
+            type="text"
+            placeholder="เช่น WTP#5 / TCC#1 / กะเช้า"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0b63ce]" />
+        </div>
 
-    <!-- APPLICATION JAVASCRIPT LOGIC -->
-    <script>
-        /* ==========================================================================
-           STATE & CONFIGURATION
-           ========================================================================== */
-        let currentTab = 'camera';
-        let mediaStream = null;
-        let currentFacingMode = 'environment'; // 'user' or 'environment'
+        <!-- Actions -->
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button
+            type="button"
+            id="scanAgainBtn"
+            class="py-2.5 px-4 rounded-xl bg-[#0b63ce] hover:bg-blue-700 text-white text-sm font-semibold transition">
+            📷 สแกนอีกครั้ง
+          </button>
+          <button
+            type="button"
+            id="saveAndCloseResultBtn"
+            class="py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
+            บันทึกและปิด
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-        // Calibration Threshold Defaults
-        let calibParams = {
-            hueTol: 12,
-            satMin: 60,
-            valMin: 50,
-            minArea: 3,
-            refRatios: {
-                r3: 0.5,
-                r4: 2.8,
-                r5: 12.5,
-                r6: 31.0,
-                r7: 55.0
+  <script>
+    (() => {
+      // --- State & Reference Scale ---
+      // ค่าอ้างอิงจากแถบ TTC-Agar (10^3 ถึง 10^7 per ml)
+      const REF_SCALE = [
+        { label: "10^3", redRatio: 0.012, dotDensity: 0.00018, dots: 14 },
+        { label: "10^4", redRatio: 0.045, dotDensity: 0.00065, dots: 52 },
+        { label: "10^5", redRatio: 0.145, dotDensity: 0.00220, dots: 175 },
+        { label: "10^6", redRatio: 0.295, dotDensity: 0.00520, dots: 410 },
+        { label: "10^7", redRatio: 0.460, dotDensity: 0.00950, dots: 750 }
+      ];
+
+      let minSaturation = 65;
+      let minColonyArea = 3;
+      let scanHistory = [];
+      let batchResults = [];
+      let latestScanRecord = null;
+      let fsStream = null;
+
+      // --- Elements ---
+      const liveScanNavBtn = document.getElementById("liveScanNavBtn");
+      const openCamQuickBtn = document.getElementById("openCamQuickBtn");
+      const modal = document.getElementById("fullscreenCameraModal");
+      const fsVideo = document.getElementById("fullscreenVideo");
+      const captureBtn = document.getElementById("captureFullscreenBtn");
+      const closeBtn = document.getElementById("closeFullscreenCameraBtn");
+
+      const resultModal = document.getElementById("resultOverlayModal");
+      const closeResultModalBtn = document.getElementById("closeResultModalBtn");
+      const scanAgainBtn = document.getElementById("scanAgainBtn");
+      const saveAndCloseResultBtn = document.getElementById("saveAndCloseResultBtn");
+      const modalResultClass = document.getElementById("modalResultClass");
+      const modalDotsCount = document.getElementById("modalDotsCount");
+      const modalRedArea = document.getElementById("modalRedArea");
+      const modalDensity = document.getElementById("modalDensity");
+      const resultAnnotatedCanvas = document.getElementById("resultAnnotatedCanvas");
+      const sampleNoteInput = document.getElementById("sampleNoteInput");
+
+      const lastResultCard = document.getElementById("lastResultCard");
+      const lastCardClass = document.getElementById("lastCardClass");
+      const lastCardDots = document.getElementById("lastCardDots");
+      const lastCardArea = document.getElementById("lastCardArea");
+      const reopenLastResultBtn = document.getElementById("reopenLastResultBtn");
+
+      const batchFileInput = document.getElementById("batchFileInput");
+      const batchTableBody = document.getElementById("batchTableBody");
+      const exportCsvBtn = document.getElementById("exportCsvBtn");
+      const historyList = document.getElementById("historyList");
+      const historyCountBadge = document.getElementById("historyCountBadge");
+      const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+      const minSatInput = document.getElementById("minSatInput");
+      const minAreaInput = document.getElementById("minAreaInput");
+      const satValLabel = document.getElementById("satValLabel");
+      const areaValLabel = document.getElementById("areaValLabel");
+
+      // --- Tab Switching ---
+      document.querySelectorAll("[data-tab-btn]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-tab-btn");
+          document.querySelectorAll(".tab-panel").forEach((panel) => {
+            panel.classList.toggle("hidden", panel.id !== `tab-${target}`);
+          });
+        });
+      });
+
+      // --- Calibration Controls ---
+      minSatInput.addEventListener("input", () => {
+        minSaturation = Number(minSatInput.value);
+        satValLabel.textContent = minSaturation;
+      });
+
+      minAreaInput.addEventListener("input", () => {
+        minColonyArea = Number(minAreaInput.value);
+        areaValLabel.textContent = minColonyArea;
+      });
+
+      // --- RGB -> HSV Helper ---
+      function rgbToHsv(r, g, b) {
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const d = max - min;
+        let h = 0;
+        if (d !== 0) {
+          if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+          else if (max === g) h = ((b - r) / d + 2) * 60;
+          else h = ((r - g) / d + 4) * 60;
+        }
+        const s = max === 0 ? 0 : (d / max) * 255;
+        const v = max * 255;
+        return { h, s, v };
+      }
+
+      // --- Colony Detection & Connected Components ---
+      function analyzeCanvasImage(sourceCanvas) {
+        const ctx = sourceCanvas.getContext("2d");
+        const w = sourceCanvas.width;
+        const h = sourceCanvas.height;
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+        const totalPixels = w * h;
+
+        const mask = new Uint8Array(totalPixels);
+        let redPixels = 0;
+
+        for (let i = 0; i < totalPixels; i++) {
+          const idx = i * 4;
+          const { h: hue, s, v } = rgbToHsv(data[idx], data[idx + 1], data[idx + 2]);
+          const isRed = ((hue <= 16 || hue >= 340) && s >= minSaturation && v >= 45);
+          if (isRed) {
+            mask[i] = 1;
+            redPixels++;
+          }
+        }
+
+        const visited = new Uint8Array(totalPixels);
+        const boxes = [];
+        let dotCount = 0;
+
+        for (let start = 0; start < totalPixels; start++) {
+          if (mask[start] === 1 && visited[start] === 0) {
+            const queue = [start];
+            visited[start] = 1;
+            let area = 0;
+            let minX = w, maxX = 0, minY = h, maxY = 0;
+
+            while (queue.length > 0) {
+              const curr = queue.pop();
+              area++;
+              const cx = curr % w;
+              const cy = Math.floor(curr / w);
+              if (cx < minX) minX = cx;
+              if (cx > maxX) maxX = cx;
+              if (cy < minY) minY = cy;
+              if (cy > maxY) maxY = cy;
+
+              const neighbors = [];
+              if (cx > 0) neighbors.push(curr - 1);
+              if (cx < w - 1) neighbors.push(curr + 1);
+              if (cy > 0) neighbors.push(curr - w);
+              if (cy < h - 1) neighbors.push(curr + w);
+
+              for (let n = 0; n < neighbors.length; n++) {
+                const nb = neighbors[n];
+                if (mask[nb] === 1 && visited[nb] === 0) {
+                  visited[nb] = 1;
+                  queue.push(nb);
+                }
+              }
             }
+
+            if (area >= minColonyArea) {
+              dotCount++;
+              boxes.push({ minX, minY, maxX, maxY });
+            }
+          }
+        }
+
+        const redRatio = redPixels / totalPixels;
+        const dotDensity = dotCount / totalPixels;
+        const concentrationClass = classifyScale11(dotCount, redRatio, dotDensity);
+
+        // Draw annotated preview
+        const outCanvas = document.createElement("canvas");
+        outCanvas.width = w;
+        outCanvas.height = h;
+        const outCtx = outCanvas.getContext("2d");
+        outCtx.drawImage(sourceCanvas, 0, 0);
+        outCtx.strokeStyle = "#22c55e";
+        outCtx.lineWidth = Math.max(1.5, Math.min(w, h) / 220);
+
+        const drawLimit = Math.min(boxes.length, 1500);
+        for (let i = 0; i < drawLimit; i++) {
+          const b = boxes[i];
+          outCtx.strokeRect(b.minX, b.minY, Math.max(2, b.maxX - b.minX), Math.max(2, b.maxY - b.minY));
+        }
+
+        return {
+          concentrationClass,
+          dotCount,
+          redRatio,
+          redAreaPercent: (redRatio * 100).toFixed(2),
+          dotDensity,
+          annotatedCanvas: outCanvas
+        };
+      }
+
+      // --- Scale Position & 11-Class Classification ---
+      function positionOnScale(val, refArray) {
+        if (val <= refArray[0]) {
+          return refArray[0] > 0 ? Math.max(-0.5, (val / refArray[0]) - 1) : 0;
+        }
+        if (val >= refArray[refArray.length - 1]) {
+          const last = refArray[refArray.length - 1];
+          return 4 + Math.min(0.5, last > 0 ? (val - last) / last : 0);
+        }
+        for (let i = 0; i < refArray.length - 1; i++) {
+          const low = refArray[i];
+          const high = refArray[i + 1];
+          if (val >= low && val <= high) {
+            return high === low ? i : i + (val - low) / (high - low);
+          }
+        }
+        return 0;
+      }
+
+      function classifyScale11(dotCount, redRatio, dotDensity) {
+        if (dotCount === 0 || redRatio < 0.0001) return "N/D";
+
+        const posRatio = positionOnScale(redRatio, REF_SCALE.map((r) => r.redRatio));
+        const posDensity = positionOnScale(dotDensity, REF_SCALE.map((r) => r.dotDensity));
+        const posDots = positionOnScale(dotCount, REF_SCALE.map((r) => r.dots));
+
+        const score = (0.45 * posRatio) + (0.35 * posDensity) + (0.20 * posDots);
+
+        if (score < -0.25) return "<10^3";
+        if (score < 0.25) return "10^3";
+        if (score < 0.75) return "<10^4";
+        if (score < 1.25) return "10^4";
+        if (score < 1.75) return "<10^5";
+        if (score < 2.25) return "10^5";
+        if (score < 2.75) return "<10^6";
+        if (score < 3.25) return "10^6";
+        if (score < 3.75) return "<10^7";
+        return "10^7";
+      }
+
+      // --- Fullscreen Camera Controls ---
+      async function openFullscreenCamera() {
+        resultModal.classList.add("hidden");
+        try {
+          fsStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: "environment" },
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            },
+            audio: false
+          });
+          fsVideo.srcObject = fsStream;
+          await fsVideo.play();
+          modal.classList.remove("hidden");
+          document.body.classList.add("camera-fullscreen-active");
+        } catch (err) {
+          alert("ไม่สามารถเปิดกล้องได้ กรุณาตรวจสอบสิทธิ์การใช้กล้องของเบราว์เซอร์ (ต้องใช้ HTTPS หรือ localhost)");
+          console.error(err);
+        }
+      }
+
+      function closeFullscreenCamera() {
+        if (fsStream) {
+          fsStream.getTracks().forEach((t) => t.stop());
+          fsStream = null;
+        }
+        fsVideo.srcObject = null;
+        modal.classList.add("hidden");
+        document.body.classList.remove("camera-fullscreen-active");
+      }
+
+      function captureAndShowResult() {
+        if (!fsVideo.videoWidth || !fsVideo.videoHeight) return;
+
+        // ปรับขนาดให้ประมวลผลไวบนมือถือ
+        const maxDim = 640;
+        const scale = Math.min(1, maxDim / Math.max(fsVideo.videoWidth, fsVideo.videoHeight));
+        const snapCanvas = document.createElement("canvas");
+        snapCanvas.width = Math.round(fsVideo.videoWidth * scale);
+        snapCanvas.height = Math.round(fsVideo.videoHeight * scale);
+        snapCanvas.getContext("2d").drawImage(fsVideo, 0, 0, snapCanvas.width, snapCanvas.height);
+
+        closeFullscreenCamera();
+
+        const analysis = analyzeCanvasImage(snapCanvas);
+        const nowText = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+        latestScanRecord = {
+          id: Date.now(),
+          time: nowText,
+          concentrationClass: analysis.concentrationClass,
+          dotCount: analysis.dotCount,
+          redAreaPercent: analysis.redAreaPercent,
+          dotDensity: analysis.dotDensity,
+          note: ""
         };
 
-        // Analysis Data Storage
-        let analysisHistory = [];
-        let batchResults = [];
+        renderResultModal(analysis, latestScanRecord);
+        updateLastResultCard(latestScanRecord);
+      }
 
-        /* ==========================================================================
-           INITIALIZATION & TAB SWITCHING
-           ========================================================================== */
-        window.addEventListener('DOMContentLoaded', () => {
-            initCamera();
-            updateCalibParams();
+      function renderResultModal(analysis, record) {
+        modalResultClass.textContent = record.concentrationClass;
+        modalDotsCount.textContent = `${record.dotCount} จุด`;
+        modalRedArea.textContent = `${record.redAreaPercent}%`;
+        modalDensity.textContent = record.dotDensity.toFixed(5);
+        sampleNoteInput.value = record.note || "";
+
+        const rCtx = resultAnnotatedCanvas.getContext("2d");
+        resultAnnotatedCanvas.width = analysis.annotatedCanvas.width;
+        resultAnnotatedCanvas.height = analysis.annotatedCanvas.height;
+        rCtx.clearRect(0, 0, resultAnnotatedCanvas.width, resultAnnotatedCanvas.height);
+        rCtx.drawImage(analysis.annotatedCanvas, 0, 0);
+
+        resultModal.classList.remove("hidden");
+      }
+
+      function updateLastResultCard(record) {
+        lastResultCard.classList.remove("hidden");
+        lastCardClass.textContent = record.concentrationClass;
+        lastCardDots.textContent = `${record.dotCount}`;
+        lastCardArea.textContent = `${record.redAreaPercent}%`;
+      }
+
+      function saveLatestToHistory() {
+        if (!latestScanRecord) return;
+        latestScanRecord.note = sampleNoteInput.value.trim();
+        scanHistory.unshift({ ...latestScanRecord });
+        renderHistory();
+      }
+
+      function renderHistory() {
+        historyCountBadge.textContent = String(scanHistory.length);
+        if (scanHistory.length === 0) {
+          historyList.innerHTML = `<p class="text-slate-400 text-center py-6">ยังไม่มีประวัติการสแกน</p>`;
+          return;
+        }
+        historyList.innerHTML = scanHistory.map((item) => `
+          <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-bold text-[#0b63ce]">${item.concentrationClass} <span class="text-xs font-normal text-slate-500">per ml</span></div>
+              <div class="text-xs text-slate-500">เวลา ${item.time} • จุด: ${item.dotCount} • พื้นที่แดง: ${item.redAreaPercent}%</div>
+              ${item.note ? `<div class="text-xs text-slate-700 mt-0.5">หมายเหตุ: ${item.note}</div>` : ""}
+            </div>
+          </div>
+        `).join("");
+      }
+
+      // --- Batch Processing ---
+      batchFileInput.addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) return;
+
+        batchResults = [];
+        batchTableBody.innerHTML = "";
+
+        for (const file of files) {
+          const img = await loadImageFromFile(file);
+          const tempCanvas = document.createElement("canvas");
+          const scale = Math.min(1, 640 / Math.max(img.width, img.height));
+          tempCanvas.width = Math.round(img.width * scale);
+          tempCanvas.height = Math.round(img.height * scale);
+          tempCanvas.getContext("2d").drawImage(img, 0, 0, tempCanvas.width, tempCanvas.height);
+
+          const res = analyzeCanvasImage(tempCanvas);
+          batchResults.push({
+            fileName: file.name,
+            concentrationClass: res.concentrationClass,
+            dotCount: res.dotCount,
+            redAreaPercent: res.redAreaPercent
+          });
+        }
+
+        renderBatchTable();
+        exportCsvBtn.disabled = batchResults.length === 0;
+      });
+
+      function loadImageFromFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = reader.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
         });
-
-        function switchTab(tabId) {
-            currentTab = tabId;
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.remove('bg-brand-50', 'text-brand-600', 'shadow-sm');
-                btn.classList.add('text-slate-600');
-            });
-
-            const activeTabEl = document.getElementById(`tab-${tabId}`);
-            const activeNavBtn = document.getElementById(`nav-${tabId}`);
-
-            if (activeTabEl) activeTabEl.classList.remove('hidden');
-            if (activeNavBtn) {
-                activeNavBtn.classList.add('bg-brand-50', 'text-brand-600', 'shadow-sm');
-                activeNavBtn.classList.remove('text-slate-600');
-            }
-
-            // Update Header Titles
-            const pageTitle = document.getElementById('page-title');
-            const pageSubtitle = document.getElementById('page-subtitle');
-
-            switch (tabId) {
-                case 'camera':
-                    pageTitle.innerText = 'ถ่ายรูปสแกนและประมวลผลสด';
-                    pageSubtitle.innerText = 'ใช้กล้องสแกนแผ่น TTC-Agar เพื่อประมาณปริมาณเชื้อแบคทีเรียทันที';
-                    if (!mediaStream) initCamera();
-                    break;
-                case 'batch':
-                    pageTitle.innerText = 'อัปโหลดประมวลผลหลายไฟล์ (Batch Upload)';
-                    pageSubtitle.innerText = 'เลือกหรือลากวางภาพแผ่นวุ้นหลายรูปเพื่อสแกนและส่งออกรายงาน CSV/PDF';
-                    break;
-                case 'history':
-                    pageTitle.innerText = 'ประวัติการประมวลผลย้อนหลัง';
-                    pageSubtitle.innerText = 'รายการผลการสแกนและสถิติล่าสุดในเซสชันนี้';
-                    renderHistory();
-                    break;
-                case 'calibration':
-                    pageTitle.innerText = 'การตั้งค่าและสอบเทียบระบบ (Calibration)';
-                    pageSubtitle.innerText = 'ปรับแต่งค่า Color Threshold และสเกลอ้างอิงของวุ้น TTC-Agar';
-                    break;
-                case 'guide':
-                    pageTitle.innerText = 'คู่มือและเกณฑ์สเกลอ้างอิง';
-                    pageSubtitle.innerText = 'รายละเอียดการจัดกลุ่มสเกล 11 ระดับ และมาตรฐานความปลอดภัย';
-                    break;
-            }
-        }
-
-        /* ==========================================================================
-           CAMERA MANAGEMENT
-           ========================================================================== */
-        async function initCamera() {
-            const video = document.getElementById('webcam-video');
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                Swal.fire('ไม่รองรับกล้อง', 'เบราว์เซอร์นี้ไม่รองรับการเข้าถึงกล้องถ่ายรูป', 'warning');
-                return;
-            }
-
-            try {
-                if (mediaStream) {
-                    mediaStream.getTracks().forEach(track => track.stop());
-                }
-
-                const constraints = {
-                    video: {
-                        facingMode: currentFacingMode,
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 }
-                    }
-                };
-
-                mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
-                video.srcObject = mediaStream;
-            } catch (err) {
-                console.warn('Camera Error:', err);
-                // Fallback for desktop without rear camera
-                try {
-                    mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
-                    video.srcObject = mediaStream;
-                } catch (fallbackErr) {
-                    console.error('Camera fallback failed:', fallbackErr);
-                }
-            }
-        }
-
-        function switchCamera() {
-            currentFacingMode = (currentFacingMode === 'environment') ? 'user' : 'environment';
-            initCamera();
-        }
-
-        function triggerSingleFileInput() {
-            document.getElementById('single-file-input').click();
-        }
-
-        function handleSingleFileSelect(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(event) {
-                const img = new Image();
-                img.onload = function() {
-                    processSingleImage(img, file.name);
-                };
-                img.src = event.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        /* ==========================================================================
-           CORE IMAGE PROCESSING (HSV & CONNECTED COMPONENTS ON CANVAS)
-           ========================================================================== */
-        function processSingleImage(imageElement, fileName = "Live_Capture.jpg") {
-            const hiddenCanvas = document.getElementById('hidden-canvas');
-            const ctx = hiddenCanvas.getContext('2d');
-
-            // Limit processing dimensions for performance while maintaining aspect ratio
-            const maxDim = 800;
-            let w = imageElement.videoWidth || imageElement.width;
-            let h = imageElement.videoHeight || imageElement.height;
-
-            if (w > maxDim || h > maxDim) {
-                if (w > h) {
-                    h = Math.round((h * maxDim) / w);
-                    w = maxDim;
-                } else {
-                    w = Math.round((w * maxDim) / h);
-                    h = maxDim;
-                }
-            }
-
-            hiddenCanvas.width = w;
-            hiddenCanvas.height = h;
-            ctx.drawImage(imageElement, 0, 0, w, h);
-
-            const imgData = ctx.getImageData(0, 0, w, h);
-            const data = imgData.data;
-
-            // Output Canvas Setup
-            const processedCanvas = document.getElementById('canvas-processed');
-            processedCanvas.width = w;
-            processedCanvas.height = h;
-            const pCtx = processedCanvas.getContext('2d');
-            pCtx.drawImage(imageElement, 0, 0, w, h);
-
-            // Binary Mask Grid (0 = background, 1 = red colony)
-            const mask = new Uint8Array(w * h);
-            let redPixelCount = 0;
-
-            const hueTol = parseInt(document.getElementById('param-hue').value) || 12;
-            const satMin = parseInt(document.getElementById('param-sat').value) || 60;
-            const minArea = parseInt(document.getElementById('param-min-area').value) || 3;
-
-            // Step 1: Pixel-by-pixel RGB to HSV Conversion and Red Thresholding
-            for (let i = 0; i < data.length; i += 4) {
-                const r = data[i];
-                const g = data[i + 1];
-                const b = data[i + 2];
-
-                // Convert RGB to HSV
-                const max = Math.max(r, g, b);
-                const min = Math.min(r, g, b);
-                const delta = max - min;
-
-                let hVal = 0;
-                let sVal = max === 0 ? 0 : delta / max;
-                let vVal = max / 255;
-
-                if (delta !== 0) {
-                    if (max === r) hVal = ((g - b) / delta) % 6;
-                    else if (max === g) hVal = (b - r) / delta + 2;
-                    else hVal = (r - g) / delta + 4;
-                    hVal = Math.round(hVal * 60);
-                    if (hVal < 0) hVal += 360;
-                }
-
-                // Convert Hue to OpenCV scale (0-180)
-                const hOpenCV = hVal / 2;
-                const sOpenCV = sVal * 255;
-                const vOpenCV = vVal * 255;
-
-                // Check Red Color Range (Red wraps around 0 and 180 in HSV)
-                const isRed = ((hOpenCV <= hueTol || hOpenCV >= (180 - hueTol)) &&
-                               sOpenCV >= satMin && vOpenCV >= 40);
-
-                const pixelIndex = i / 4;
-                if (isRed) {
-                    mask[pixelIndex] = 1;
-                    redPixelCount++;
-                } else {
-                    mask[pixelIndex] = 0;
-                }
-            }
-
-            // Step 2: Connected Component Labeling & Contour Draw
-            const visited = new Uint8Array(w * h);
-            let colonyCount = 0;
-
-            pCtx.strokeStyle = '#00ff66';
-            pCtx.lineWidth = 2;
-
-            for (let y = 0; y < h; y++) {
-                for (let x = 0; x < w; x++) {
-                    const idx = y * w + x;
-                    if (mask[idx] === 1 && visited[idx] === 0) {
-                        // BFS Flood Fill to count colony size & boundary
-                        let area = 0;
-                        let minX = x, maxX = x, minY = y, maxY = y;
-                        const queue = [idx];
-                        visited[idx] = 1;
-
-                        while (queue.length > 0) {
-                            const curr = queue.pop();
-                            area++;
-
-                            const cx = curr % w;
-                            const cy = Math.floor(curr / w);
-
-                            if (cx < minX) minX = cx;
-                            if (cx > maxX) maxX = cx;
-                            if (cy < minY) minY = cy;
-                            if (cy > maxY) maxY = cy;
-
-                            // 4-Neighbor Search
-                            const neighbors = [
-                                curr - 1, curr + 1, curr - w, curr + w
-                            ];
-
-                            for (let n of neighbors) {
-                                if (n >= 0 && n < w * h) {
-                                    const nx = n % w;
-                                    const ny = Math.floor(n / w);
-                                    if (Math.abs(nx - cx) <= 1 && Math.abs(ny - cy) <= 1) {
-                                        if (mask[n] === 1 && visited[n] === 0) {
-                                            visited[n] = 1;
-                                            queue.push(n);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Filter out small noise dots
-                        if (area >= minArea) {
-                            colonyCount++;
-                            // Draw highlight circle around detected colony
-                            const centerX = (minX + maxX) / 2;
-                            const centerY = (minY + maxY) / 2;
-                            const radius = Math.max((maxX - minX) / 2, (maxY - minY) / 2, 3) + 2;
-
-                            pCtx.beginPath();
-                            pCtx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
-                            pCtx.stroke();
-                        }
-                    }
-                }
-            }
-
-            // Step 3: Metric Calculation & Scale Classification
-            const totalPixels = w * h;
-            const redAreaRatio = (redPixelCount / totalPixels) * 100;
-            const scaleResult = classifyScale(colonyCount, redAreaRatio);
-
-            // Hide Canvas Placeholder Text
-            document.getElementById('processed-placeholder').classList.add('hidden');
-
-            // Update UI Elements
-            document.getElementById('res-scale-badge').innerText = scaleResult;
-            document.getElementById('res-dot-count').innerText = colonyCount.toLocaleString();
-            document.getElementById('res-red-ratio').innerText = redAreaRatio.toFixed(2);
-            document.getElementById('res-timestamp').innerText = new Date().toLocaleTimeString('th-TH');
-            document.getElementById('res-scale-desc').innerText = `ประเมินจากพื้นที่สีแดง ${redAreaRatio.toFixed(2)}% และพบ ${colonyCount} โคโลนี`;
-
-            // Save to Analysis History
-            const historyItem = {
-                id: Date.now(),
-                timestamp: new Date().toLocaleString('th-TH'),
-                fileName: fileName,
-                scale: scaleResult,
-                dots: colonyCount,
-                redRatio: redAreaRatio.toFixed(2),
-                thumbData: processedCanvas.toDataURL('image/jpeg', 0.6)
-            };
-            analysisHistory.unshift(historyItem);
-
-            return historyItem;
-        }
-
-        /* ==========================================================================
-           CLASSIFICATION LOGIC (11 LEVELS)
-           ========================================================================== */
-        function classifyScale(dots, redRatio) {
-            if (dots === 0 || redRatio < 0.05) {
-                return 'N/D';
-            }
-
-            const r3 = parseFloat(document.getElementById('calib-r3').value) || 0.5;
-            const r4 = parseFloat(document.getElementById('calib-r4').value) || 2.8;
-            const r5 = parseFloat(document.getElementById('calib-r5').value) || 12.5;
-            const r6 = parseFloat(document.getElementById('calib-r6').value) || 31.0;
-            const r7 = parseFloat(document.getElementById('calib-r7').value) || 55.0;
-
-            const mid34 = (r3 + r4) / 2;
-            const mid45 = (r4 + r5) / 2;
-            const mid56 = (r5 + r6) / 2;
-            const mid67 = (r6 + r7) / 2;
-
-            if (redRatio < (r3 * 0.6)) return '<10^3';
-            if (redRatio < (r3 + mid34) / 2) return '10^3';
-            if (redRatio < (mid34 + r4) / 2) return '<10^4';
-            if (redRatio < (r4 + mid45) / 2) return '10^4';
-            if (redRatio < (mid45 + r5) / 2) return '<10^5';
-            if (redRatio < (r5 + mid56) / 2) return '10^5';
-            if (redRatio < (mid56 + r6) / 2) return '<10^6';
-            if (redRatio < (r6 + mid67) / 2) return '10^6';
-            if (redRatio < (r7 * 1.1)) return '<10^7';
-            return '10^7';
-        }
-
-        /* ==========================================================================
-           CAPTURE ACTION & HANDLERS
-           ========================================================================== */
-        function captureAndAnalyze() {
-            const video = document.getElementById('webcam-video');
-            const loader = document.getElementById('cam-loading');
-
-            if (!video.videoWidth) {
-                Swal.fire('กล้องยังไม่พร้อม', 'กรุณารอสักครู่ให้กล้องโหลดภาพก่อนกดถ่าย', 'info');
-                return;
-            }
-
-            loader.classList.remove('hidden');
-
-            setTimeout(() => {
-                processSingleImage(video, `Live_Scan_${Date.now()}.jpg`);
-                loader.classList.add('hidden');
-
-                Swal.fire({
-                    title: 'วิเคราะห์สำเร็จ!',
-                    text: 'ประมวลผลปริมาณเชื้อแบคทีเรียเรียบร้อยแล้ว',
-                    icon: 'success',
-                    timer: 1500,
-                    showConfirmButton: false
-                });
-            }, 100);
-        }
-
-        /* ==========================================================================
-           BATCH MULTI-FILE UPLOAD LOGIC
-           ========================================================================== */
-        function handleDragOver(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            document.getElementById('batch-dropzone').classList.add('border-brand-500', 'bg-brand-50/30');
-        }
-
-        function handleDragLeave(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            document.getElementById('batch-dropzone').classList.remove('border-brand-500', 'bg-brand-50/30');
-        }
-
-        function handleBatchDrop(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            document.getElementById('batch-dropzone').classList.remove('border-brand-500', 'bg-brand-50/30');
-            const files = e.dataTransfer.files;
-            if (files.length > 0) processBatchFiles(files);
-        }
-
-        function handleBatchFileSelect(e) {
-            const files = e.target.files;
-            if (files.length > 0) processBatchFiles(files);
-        }
-
-        async function processBatchFiles(files) {
-            Swal.fire({
-                title: 'กำลังประมวลผลหลายไฟล์...',
-                text: `กำลังวิเคราะห์ภาพแผ่นวุ้นจำนวน ${files.length} ไฟล์`,
-                allowOutsideClick: false,
-                didOpen: () => {
-                    Swal.showLoading();
-                }
-            });
-
-            for (let i = 0; i < files.length; i++) {
-                const file = files[i];
-                if (!file.type.startsWith('image/')) continue;
-
-                await new Promise((resolve) => {
-                    const reader = new FileReader();
-                    reader.onload = function(event) {
-                        const img = new Image();
-                        img.onload = function() {
-                            const result = processSingleImage(img, file.name);
-                            batchResults.push(result);
-                            resolve();
-                        };
-                        img.src = event.target.result;
-                    };
-                    reader.readAsDataURL(file);
-                });
-            }
-
-            Swal.close();
-            renderBatchTable();
-            document.getElementById('batch-summary-bar').classList.remove('hidden');
-        }
-
-        function renderBatchTable() {
-            const tbody = document.getElementById('batch-table-body');
-            document.getElementById('batch-count-badge').innerText = batchResults.length;
-            document.getElementById('batch-status-text').innerText = `วิเคราะห์เรียบร้อยแล้ว ${batchResults.length} รายการ`;
-
-            if (batchResults.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="7" class="p-8 text-center text-slate-400">
-                            ยังไม่มีข้อมูลรูปภาพ ให้เลือกอัปโหลดไฟล์หลายรูปด้านบนเพื่อประมวลผล
-                        </td>
-                    </tr>`;
-                return;
-            }
-
-            tbody.innerHTML = batchResults.map((item, index) => `
-                <tr class="hover:bg-slate-50/80 transition-colors">
-                    <td class="p-3.5 font-mono text-slate-400">${index + 1}</td>
-                    <td class="p-3.5">
-                        <img src="${item.thumbData}" class="w-12 h-12 object-cover rounded-lg border border-slate-200">
-                    </td>
-                    <td class="p-3.5 font-medium text-slate-800 max-w-[150px] truncate" title="${item.fileName}">
-                        ${item.fileName}
-                    </td>
-                    <td class="p-3.5 text-center">
-                        <span class="px-2.5 py-1 rounded-full font-mono font-bold text-xs bg-amber-100 text-amber-800">
-                            ${item.scale}
-                        </span>
-                    </td>
-                    <td class="p-3.5 text-right font-mono font-semibold text-slate-900">${item.dots.toLocaleString()}</td>
-                    <td class="p-3.5 text-right font-mono font-semibold text-brand-600">${item.redRatio}%</td>
-                    <td class="p-3.5 text-center">
-                        <button onclick="removeBatchItem(${item.id})" class="text-rose-500 hover:text-rose-700 p-1">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
-                    </td>
-                </tr>
-            `).join('');
-        }
-
-        function removeBatchItem(id) {
-            batchResults = batchResults.filter(item => item.id !== id);
-            renderBatchTable();
-        }
-
-        function clearBatchResults() {
-            batchResults = [];
-            renderBatchTable();
-            document.getElementById('batch-summary-bar').classList.add('hidden');
-        }
-
-        /* ==========================================================================
-           EXPORT CSV & PRINT REPORT
-           ========================================================================== */
-        function exportBatchCSV() {
-            if (batchResults.length === 0) return;
-
-            let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
-            csvContent += "No.,Timestamp,FileName,Estimated_Scale_per_ml,Colony_Dots_Count,Red_Area_Percent\n";
-
-            batchResults.forEach((item, index) => {
-                csvContent += `${index + 1},"${item.timestamp}","${item.fileName}","${item.scale}",${item.dots},${item.redRatio}\n`;
-            });
-
-            const encodedUri = encodeURI(csvContent);
-            const link = document.createElement("a");
-            link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `TTC_Bacteria_Scan_Report_${Date.now()}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        }
-
-        function printBatchReport() {
-            if (batchResults.length === 0) return;
-
-            const printWindow = window.open('', '_blank');
-            const html = `
-                <html>
-                <head>
-                    <title>รายงานผลการวิเคราะห์ปริมาณเชื้อแบคทีเรีย TTC-Agar</title>
-                    <style>
-                        body { font-family: 'Sarabun', sans-serif; padding: 20px; color: #333; }
-                        h1 { color: #0b63ce; font-size: 20px; margin-bottom: 5px; }
-                        p { font-size: 12px; color: #666; margin-top: 0; }
-                        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 12px; }
-                        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-                        th { background-color: #f8fafc; }
-                        .center { text-align: center; }
-                        .right { text-align: right; }
-                        .badge { font-weight: bold; color: #d97706; }
-                    </style>
-                </head>
-                <body>
-                    <h1>รายงานสรุปการวิเคราะห์ปริมาณเชื้อแบคทีเรีย (TTC-Agar Test)</h1>
-                    <p>วันที่พิมพ์รายงาน: ${new Date().toLocaleString('th-TH')} | จำนวนรายการทั้งหมด: ${batchResults.length} รายการ</p>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>ลำดับ</th>
-                                <th>เวลา</th>
-                                <th>ชื่อไฟล์</th>
-                                <th class="center">ผลการประเมิน (per ml)</th>
-                                <th class="right">จำนวนจุด (Colonies)</th>
-                                <th class="right">พื้นที่สีแดง (% Area)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${batchResults.map((item, idx) => `
-                                <tr>
-                                    <td>${idx + 1}</td>
-                                    <td>${item.timestamp}</td>
-                                    <td>${item.fileName}</td>
-                                    <td class="center badge">${item.scale}</td>
-                                    <td class="right">${item.dots}</td>
-                                    <td class="right">${item.redRatio}%</td>
-                                </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
-                    <script>window.onload = function() { window.print(); }<\/script>
-                </body>
-                </html>
-            `;
-            printWindow.document.write(html);
-            printWindow.document.close();
-        }
-
-        /* ==========================================================================
-           HISTORY RENDERING
-           ========================================================================== */
-        function renderHistory() {
-            const grid = document.getElementById('history-grid');
-            if (analysisHistory.length === 0) {
-                grid.innerHTML = `
-                    <div class="col-span-full text-center py-12 bg-white rounded-2xl border border-slate-200 text-slate-400 text-xs">
-                        ยังไม่มีประวัติการสแกนในระบบ
-                    </div>`;
-                return;
-            }
-
-            grid.innerHTML = analysisHistory.map(item => `
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[10px] text-slate-400 font-mono">${item.timestamp}</span>
-                        <span class="px-2 py-0.5 rounded font-mono font-bold text-xs bg-amber-100 text-amber-800">
-                            ${item.scale}
-                        </span>
-                    </div>
-                    <div class="aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 border border-slate-100">
-                        <img src="${item.thumbData}" class="w-full h-full object-cover">
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 text-xs pt-1">
-                        <div>
-                            <span class="text-slate-400 block text-[10px]">จำนวนจุด</span>
-                            <span class="font-bold text-slate-800 font-mono">${item.dots} จุด</span>
-                        </div>
-                        <div>
-                            <span class="text-slate-400 block text-[10px]">พื้นที่สีแดง</span>
-                            <span class="font-bold text-brand-600 font-mono">${item.redRatio}%</span>
-                        </div>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function clearHistory() {
-            analysisHistory = [];
-            renderHistory();
-        }
-
-        /* ==========================================================================
-           CALIBRATION PARAMS UPDATES
-           ========================================================================== */
-        function updateCalibParams() {
-            const hue = document.getElementById('param-hue').value;
-            const sat = document.getElementById('param-sat').value;
-            const area = document.getElementById('param-min-area').value;
-
-            document.getElementById('val-hue-range').innerText = `0-${hue} & ${180-hue}-180`;
-            document.getElementById('val-sat-min').innerText = sat;
-            document.getElementById('val-min-area').innerText = `${area} px`;
-        }
-
-        function resetCalibration() {
-            document.getElementById('param-hue').value = 12;
-            document.getElementById('param-sat').value = 60;
-            document.getElementById('param-min-area').value = 3;
-
-            document.getElementById('calib-r3').value = 0.5;
-            document.getElementById('calib-r4').value = 2.8;
-            document.getElementById('calib-r5').value = 12.5;
-            document.getElementById('calib-r6').value = 31.0;
-            document.getElementById('calib-r7').value = 55.0;
-
-            updateCalibParams();
-            Swal.fire('รีเซ็ตสำเร็จ', 'คืนค่าพารามิเตอร์ระบบเป็นมาตรฐานเดิมเรียบร้อยแล้ว', 'success');
-        }
-
-        function openCalibrationModal() {
-            switchTab('calibration');
-        }
-    </script>
+      }
+
+      function renderBatchTable() {
+        batchTableBody.innerHTML = batchResults.map((row) => `
+          <tr>
+            <td class="py-2.5 px-3 font-medium text-slate-800 truncate max-w-[150px]">${row.fileName}</td>
+            <td class="py-2.5 px-3 font-bold text-[#0b63ce]">${row.concentrationClass}</td>
+            <td class="py-2.5 px-3 text-right">${row.dotCount}</td>
+            <td class="py-2.5 px-3 text-right">${row.redAreaPercent}%</td>
+          </tr>
+        `).join("");
+      }
+
+      exportCsvBtn.addEventListener("click", () => {
+        if (batchResults.length === 0) return;
+        const header = "File Name,Estimated Concentration (per ml),Detected Dots,Red Area (%)\n";
+        const rows = batchResults.map((r) =>
+          `"${r.fileName.replace(/"/g, '""')}","${r.concentrationClass}",${r.dotCount},${r.redAreaPercent}`
+        ).join("\n");
+        const blob = new Blob(["\uFEFF" + header + rows], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `ttc-agar-batch-${Date.now()}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      // --- Event Bindings ---
+      liveScanNavBtn.addEventListener("click", openFullscreenCamera);
+      openCamQuickBtn.addEventListener("click", openFullscreenCamera);
+      closeBtn.addEventListener("click", closeFullscreenCamera);
+      captureBtn.addEventListener("click", captureAndShowResult);
+
+      scanAgainBtn.addEventListener("click", () => {
+        saveLatestToHistory();
+        openFullscreenCamera();
+      });
+
+      saveAndCloseResultBtn.addEventListener("click", () => {
+        saveLatestToHistory();
+        resultModal.classList.add("hidden");
+      });
+
+      closeResultModalBtn.addEventListener("click", () => {
+        resultModal.classList.add("hidden");
+      });
+
+      reopenLastResultBtn.addEventListener("click", () => {
+        if (!latestScanRecord) return;
+        modalResultClass.textContent = latestScanRecord.concentrationClass;
+        modalDotsCount.textContent = `${latestScanRecord.dotCount} จุด`;
+        modalRedArea.textContent = `${latestScanRecord.redAreaPercent}%`;
+        modalDensity.textContent = latestScanRecord.dotDensity.toFixed(5);
+        sampleNoteInput.value = latestScanRecord.note || "";
+        resultModal.classList.remove("hidden");
+      });
+
+      clearHistoryBtn.addEventListener("click", () => {
+        scanHistory = [];
+        renderHistory();
+      });
+    })();
+  </script>
 </body>
 </html>
