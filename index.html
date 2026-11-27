@@ -33,11 +33,11 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">BactScan Pro</h1>
-          <p class="text-xs text-slate-500">TTC-Agar Scanner &amp; Full-Image Batch Analyzer</p>
+          <p class="text-xs text-slate-500">All-Spot &amp; Lighting-Adaptive Counter</p>
         </div>
       </div>
       <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#0b63ce] text-xs font-semibold border border-blue-100">
-        v2.8 Full Batch
+        v2.9 All-Dots
       </span>
     </div>
   </header>
@@ -88,7 +88,7 @@
           <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">⚙️</span>
           <span>การเทียบมาตรฐาน (Calib)</span>
         </span>
-        <span class="text-xs text-slate-400">จุด / กรอบ</span>
+        <span class="text-xs text-slate-400">ความไว / จุด</span>
       </button>
 
       <button
@@ -107,7 +107,7 @@
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           ระบบพร้อมใช้งาน
         </span>
-        <span>Live ROI + Full Batch</span>
+        <span>All Spots = 1 Dot</span>
       </div>
     </section>
 
@@ -116,7 +116,7 @@
       <div class="flex items-start justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-slate-900">ถ่ายรูปสแกนและประมวลผลสด</h2>
-          <p class="text-xs text-slate-500 mt-0.5">สแกนสดจะตัดเฉพาะในกรอบกลาง ส่วนอัปโหลดไฟล์จะวิเคราะห์เต็มรูป</p>
+          <p class="text-xs text-slate-500 mt-0.5">นับทุกจุดที่ต่างจากพื้นหลัง (เข้ม/จาง/เล็ก/ใหญ่/สีอื่น) ทุกจุดนับเป็น 1 จุดเท่ากัน</p>
         </div>
         <button
           type="button"
@@ -143,7 +143,7 @@
             <div id="lastCardDots" class="text-base font-bold text-slate-800 mt-0.5">0</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70">
-            <div class="text-[11px] text-slate-500">พื้นที่สีแดง</div>
+            <div class="text-[11px] text-slate-500">พื้นที่จุด</div>
             <div id="lastCardArea" class="text-base font-bold text-slate-800 mt-0.5">0%</div>
           </div>
         </div>
@@ -155,7 +155,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-base font-bold text-slate-900">อัปโหลดหลายรูปพร้อมกัน (วิเคราะห์เต็มรูป)</h2>
-          <p class="text-xs text-slate-500">เลือกรูปภาพจากเครื่องหรือแกลเลอรี ระบบจะนับจุดทั่วทั้งรูปและส่งออก CSV ได้</p>
+          <p class="text-xs text-slate-500">นับทุกจุดเล็ก/ใหญ่/สีเข้ม/สีจาง/สีอื่นทั่วทั้งรูป และส่งออก CSV ได้</p>
         </div>
         <div class="flex items-center gap-2">
           <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-[#0b63ce] hover:bg-blue-700 text-white text-xs font-semibold transition">
@@ -176,11 +176,11 @@
         <table class="w-full text-left text-xs sm:text-sm">
           <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
             <tr>
-              <th class="py-2.5 px-3">ภาพ (เต็มรูป)</th>
+              <th class="py-2.5 px-3">ภาพ</th>
               <th class="py-2.5 px-3">ไฟล์</th>
               <th class="py-2.5 px-3">ผลประเมิน</th>
               <th class="py-2.5 px-3 text-right">จำนวนจุด</th>
-              <th class="py-2.5 px-3 text-right">% แดง</th>
+              <th class="py-2.5 px-3 text-right">% พื้นที่จุด</th>
             </tr>
           </thead>
           <tbody id="batchTableBody" class="divide-y divide-slate-100">
@@ -207,8 +207,16 @@
 
     <!-- Tab: Calibration -->
     <section id="tab-calib" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
-      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานกรอบกล้องสดและจำนวนจุด</h2>
+      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานความไวการนับจุดและเกณฑ์ระดับ</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+        <div>
+          <label class="block text-slate-600 mb-1">ความไวต่อความต่างจากพื้นหลัง (Sensitivity: <span id="sensLabel">22</span>)</label>
+          <input id="sensInput" type="range" min="8" max="65" value="22" class="w-full accent-[#0b63ce]" />
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">ขนาดจุดขั้นต่ำ (Min Area px: <span id="areaValLabel">1</span>)</label>
+          <input id="minAreaInput" type="range" min="1" max="15" value="1" class="w-full accent-[#0b63ce]" />
+        </div>
         <div>
           <label class="block text-slate-600 mb-1">ความกว้างกรอบกล้องสด (% ภาพ: <span id="roiWLabel">36</span>%)</label>
           <input id="roiWInput" type="range" min="15" max="80" value="36" class="w-full accent-[#0b63ce]" />
@@ -216,14 +224,6 @@
         <div>
           <label class="block text-slate-600 mb-1">ความสูงกรอบกล้องสด (% ภาพ: <span id="roiHLabel">62</span>%)</label>
           <input id="roiHInput" type="range" min="20" max="90" value="62" class="w-full accent-[#0b63ce]" />
-        </div>
-        <div>
-          <label class="block text-slate-600 mb-1">ความเข้มสีแดงขั้นต่ำ (Min Saturation: <span id="satValLabel">80</span>)</label>
-          <input id="minSatInput" type="range" min="30" max="220" value="80" class="w-full accent-[#0b63ce]" />
-        </div>
-        <div>
-          <label class="block text-slate-600 mb-1">ขนาดจุดขั้นต่ำ (Min Area px: <span id="areaValLabel">2</span>)</label>
-          <input id="minAreaInput" type="range" min="1" max="25" value="2" class="w-full accent-[#0b63ce]" />
         </div>
         <div>
           <label class="block text-slate-600 mb-1">เกณฑ์จุดระดับ 10³ (Ref 10³ Dots: <span id="ref103Label">15</span>)</label>
@@ -242,6 +242,9 @@
           <input id="ref106Input" type="range" min="250" max="850" value="450" class="w-full accent-[#0b63ce]" />
         </div>
       </div>
+      <p class="text-xs text-slate-500">
+        ค่า Sensitivity ยิ่งต่ำ ยิ่งจับจุดจางๆ ได้มากขึ้น (ทุกจุดที่พบ ไม่ว่าจะเล็กหรือใหญ่ หรือสีเข้ม/จาง/สีอื่น จะนับเป็น 1 จุดเท่ากัน)
+      </p>
     </section>
 
     <!-- Tab: Scale Guide -->
@@ -340,7 +343,7 @@
             <div id="modalDotsCount" class="text-sm font-bold text-[#0b63ce] mt-0.5">0 จุด</div>
           </div>
           <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-            <div class="text-[11px] text-slate-500">พื้นที่สีแดง</div>
+            <div class="text-[11px] text-slate-500">พื้นที่จุด</div>
             <div id="modalRedArea" class="text-sm font-bold text-slate-900 mt-0.5">0.00%</div>
           </div>
           <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
@@ -381,10 +384,10 @@
   <script>
     (() => {
       // --- Calibration State ---
+      let sensitivity = 22;
+      let minSpotArea = 1;
       let roiWidthPct = 36;
       let roiHeightPct = 62;
-      let minSaturation = 80;
-      let minColonyArea = 2;
       let refDots = {
         d10_3: 15,
         d10_4: 55,
@@ -432,15 +435,15 @@
       const historyCountBadge = document.getElementById("historyCountBadge");
       const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 
+      const sensInput = document.getElementById("sensInput");
+      const minAreaInput = document.getElementById("minAreaInput");
+      const sensLabel = document.getElementById("sensLabel");
+      const areaValLabel = document.getElementById("areaValLabel");
+
       const roiWInput = document.getElementById("roiWInput");
       const roiHInput = document.getElementById("roiHInput");
       const roiWLabel = document.getElementById("roiWLabel");
       const roiHLabel = document.getElementById("roiHLabel");
-
-      const minSatInput = document.getElementById("minSatInput");
-      const minAreaInput = document.getElementById("minAreaInput");
-      const satValLabel = document.getElementById("satValLabel");
-      const areaValLabel = document.getElementById("areaValLabel");
 
       const ref103Input = document.getElementById("ref103Input");
       const ref104Input = document.getElementById("ref104Input");
@@ -462,6 +465,16 @@
       });
 
       // --- Calibration Bindings ---
+      sensInput.addEventListener("input", () => {
+        sensitivity = Number(sensInput.value);
+        sensLabel.textContent = sensitivity;
+      });
+
+      minAreaInput.addEventListener("input", () => {
+        minSpotArea = Number(minAreaInput.value);
+        areaValLabel.textContent = minSpotArea;
+      });
+
       roiWInput.addEventListener("input", () => {
         roiWidthPct = Number(roiWInput.value);
         roiWLabel.textContent = roiWidthPct;
@@ -470,16 +483,6 @@
       roiHInput.addEventListener("input", () => {
         roiHeightPct = Number(roiHInput.value);
         roiHLabel.textContent = roiHeightPct;
-      });
-
-      minSatInput.addEventListener("input", () => {
-        minSaturation = Number(minSatInput.value);
-        satValLabel.textContent = minSaturation;
-      });
-
-      minAreaInput.addEventListener("input", () => {
-        minColonyArea = Number(minAreaInput.value);
-        areaValLabel.textContent = minColonyArea;
       });
 
       function syncRefDots() {
@@ -499,26 +502,9 @@
         el.addEventListener("input", syncRefDots);
       });
 
-      // --- RGB -> HSV ---
-      function rgbToHsv(r, g, b) {
-        r /= 255; g /= 255; b /= 255;
-        const max = Math.max(r, g, b);
-        const min = Math.min(r, g, b);
-        const d = max - min;
-        let h = 0;
-        if (d !== 0) {
-          if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
-          else if (max === g) h = ((b - r) / d + 2) * 60;
-          else h = ((r - g) / d + 4) * 60;
-        }
-        const s = max === 0 ? 0 : (d / max) * 255;
-        const v = max * 255;
-        return { h, s, v };
-      }
-
       // --- Dot-Count Primary Classification (11 Levels) ---
-      function classifyByDotCount(dotCount, redRatio) {
-        if (dotCount === 0 || redRatio < 0.00005) {
+      function classifyByDotCount(dotCount, spotRatio) {
+        if (dotCount === 0 || spotRatio < 0.00001) {
           return { label: "N/D", hint: "0 จุด" };
         }
 
@@ -564,8 +550,8 @@
         };
       }
 
-      // --- Core Colony Counter on Any Canvas (Full or Pre-Cropped) ---
-      function countColoniesOnCanvas(targetCanvas) {
+      // --- All-Spot Counter (เข้ม/จาง/เล็ก/ใหญ่/สีอื่น นับหมด จุดละ 1) ---
+      function countAllSpotsOnCanvas(targetCanvas) {
         const w = targetCanvas.width;
         const h = targetCanvas.height;
         const ctx = targetCanvas.getContext("2d");
@@ -573,19 +559,44 @@
         const data = imgData.data;
         const totalPixels = w * h;
 
+        // 1. ประมาณสีพื้นหลังเฉลี่ย (Median-like sampling จากพิกเซลในภาพ) เพื่อรองรับแสงและเงาที่ต่างกัน
+        const rList = [];
+        const gList = [];
+        const bList = [];
+        const step = Math.max(1, Math.floor(totalPixels / 8000));
+        for (let i = 0; i < totalPixels; i += step) {
+          const idx = i * 4;
+          rList.push(data[idx]);
+          gList.push(data[idx + 1]);
+          bList.push(data[idx + 2]);
+        }
+        rList.sort((a, b) => a - b);
+        gList.sort((a, b) => a - b);
+        bList.sort((a, b) => a - b);
+        const mid = Math.floor(rList.length / 2);
+        const bgR = rList[mid] || 200;
+        const bgG = gList[mid] || 180;
+        const bgB = bList[mid] || 100;
+
+        // 2. สร้าง mask ของจุดที่ต่างจากพื้นหลัง (นับทุกจุด ไม่จำกัดเฉพาะสีแดง และไม่สนเข้มหรือจาง)
         const mask = new Uint8Array(totalPixels);
-        let redPixels = 0;
+        let spotPixels = 0;
+        const threshold = sensitivity;
 
         for (let i = 0; i < totalPixels; i++) {
           const idx = i * 4;
-          const { h: hue, s, v } = rgbToHsv(data[idx], data[idx + 1], data[idx + 2]);
-          const isRed = ((hue <= 14 || hue >= 344) && s >= minSaturation && v >= 40);
-          if (isRed) {
+          const dr = Math.abs(data[idx] - bgR);
+          const dg = Math.abs(data[idx + 1] - bgG);
+          const db = Math.abs(data[idx + 2] - bgB);
+          const diff = (dr + dg + db) / 3;
+
+          if (diff >= threshold) {
             mask[i] = 1;
-            redPixels++;
+            spotPixels++;
           }
         }
 
+        // 3. นับจำนวนจุด (Connected Components): ทุกกลุ่มจุดที่ผ่านเกณฑ์ขนาดนับเป็น "1 จุด" เสมอ
         const visited = new Uint8Array(totalPixels);
         const boxes = [];
         let dotCount = 0;
@@ -625,25 +636,27 @@
               }
             }
 
-            if (area >= minColonyArea) {
-              dotCount++;
+            // นับ 1 จุดทันที ไม่ว่าจุดจะเล็กหรือใหญ่
+            if (area >= minSpotArea) {
+              dotCount += 1;
               boxes.push({ minX, minY, maxX, maxY });
             }
           }
         }
 
-        const redRatio = totalPixels > 0 ? redPixels / totalPixels : 0;
-        const classified = classifyByDotCount(dotCount, redRatio);
+        const spotRatio = totalPixels > 0 ? spotPixels / totalPixels : 0;
+        const classified = classifyByDotCount(dotCount, spotRatio);
 
+        // 4. วาดกรอบแสดงจุดที่นับได้ทั้งหมด
         const outCanvas = document.createElement("canvas");
         outCanvas.width = w;
         outCanvas.height = h;
         const outCtx = outCanvas.getContext("2d");
         outCtx.drawImage(targetCanvas, 0, 0);
         outCtx.strokeStyle = "#22c55e";
-        outCtx.lineWidth = Math.max(1.5, Math.min(w, h) / 220);
+        outCtx.lineWidth = Math.max(1.2, Math.min(w, h) / 260);
 
-        const drawLimit = Math.min(boxes.length, 2500);
+        const drawLimit = Math.min(boxes.length, 3000);
         for (let i = 0; i < drawLimit; i++) {
           const b = boxes[i];
           outCtx.strokeRect(b.minX, b.minY, Math.max(2, b.maxX - b.minX), Math.max(2, b.maxY - b.minY));
@@ -653,8 +666,8 @@
           concentrationClass: classified.label,
           refHint: classified.hint,
           dotCount,
-          redRatio,
-          redAreaPercent: (redRatio * 100).toFixed(2),
+          spotRatio,
+          redAreaPercent: (spotRatio * 100).toFixed(2),
           annotatedCanvas: outCanvas
         };
       }
@@ -675,7 +688,7 @@
         roiCanvas.getContext("2d").drawImage(sourceCanvas, roiX, roiY, roiW, roiH, 0, 0, roiW, roiH);
 
         return {
-          ...countColoniesOnCanvas(roiCanvas),
+          ...countAllSpotsOnCanvas(roiCanvas),
           modeLabel: "โหมดกล้องสด (ตัดเฉพาะในกรอบกลาง)"
         };
       }
@@ -683,7 +696,7 @@
       // --- Batch File Upload: Analyze Full Image ---
       function analyzeFullImageCanvas(sourceCanvas) {
         return {
-          ...countColoniesOnCanvas(sourceCanvas),
+          ...countAllSpotsOnCanvas(sourceCanvas),
           modeLabel: "โหมดอัปโหลดไฟล์ (วิเคราะห์เต็มรูป)"
         };
       }
@@ -793,7 +806,7 @@
           <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
             <div>
               <div class="font-bold text-[#0b63ce]">${item.concentrationClass} <span class="text-xs font-normal text-slate-500">per ml</span></div>
-              <div class="text-xs text-slate-500">เวลา ${item.time} • จำนวนจุด: ${item.dotCount} • พื้นที่แดง: ${item.redAreaPercent}%</div>
+              <div class="text-xs text-slate-500">เวลา ${item.time} • จำนวนจุด: ${item.dotCount} • พื้นที่จุด: ${item.redAreaPercent}%</div>
               ${item.note ? `<div class="text-xs text-slate-700 mt-0.5">หมายเหตุ: ${item.note}</div>` : ""}
             </div>
           </div>
@@ -886,7 +899,7 @@
 
       exportCsvBtn.addEventListener("click", () => {
         if (batchResults.length === 0) return;
-        const header = "File Name,Estimated Concentration (per ml),Detected Dots,Red Area (%)\n";
+        const header = "File Name,Estimated Concentration (per ml),Detected Dots,Spot Area (%)\n";
         const rows = batchResults.map((r) =>
           `"${r.fileName.replace(/"/g, '""')}","${r.concentrationClass}",${r.dotCount},${r.redAreaPercent}`
         ).join("\n");
