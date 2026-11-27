@@ -33,11 +33,11 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">BactScan Pro</h1>
-          <p class="text-xs text-slate-500">TTC-Agar Center-Crop Dot Analyzer</p>
+          <p class="text-xs text-slate-500">TTC-Agar Scanner &amp; Full-Image Batch Analyzer</p>
         </div>
       </div>
       <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#0b63ce] text-xs font-semibold border border-blue-100">
-        v2.7 Center ROI
+        v2.8 Full Batch
       </span>
     </div>
   </header>
@@ -66,7 +66,7 @@
           <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">🗂️</span>
           <span>อัปโหลดหลายไฟล์ (Batch)</span>
         </span>
-        <span class="text-xs text-slate-400">หลายรูป</span>
+        <span class="text-xs text-slate-400">วิเคราะห์เต็มรูป</span>
       </button>
 
       <button
@@ -107,7 +107,7 @@
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           ระบบพร้อมใช้งาน
         </span>
-        <span>Center Frame Only</span>
+        <span>Live ROI + Full Batch</span>
       </div>
     </section>
 
@@ -116,7 +116,7 @@
       <div class="flex items-start justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-slate-900">ถ่ายรูปสแกนและประมวลผลสด</h2>
-          <p class="text-xs text-slate-500 mt-0.5">ตัดวิเคราะห์เฉพาะแผ่นวุ้นในกรอบเล็งตรงกลาง ไม่นับมือหรือฉากหลังรอบข้าง</p>
+          <p class="text-xs text-slate-500 mt-0.5">สแกนสดจะตัดเฉพาะในกรอบกลาง ส่วนอัปโหลดไฟล์จะวิเคราะห์เต็มรูป</p>
         </div>
         <button
           type="button"
@@ -150,12 +150,12 @@
       </div>
     </section>
 
-    <!-- Tab: Batch Upload -->
+    <!-- Tab: Batch Upload (Full Image Analysis) -->
     <section id="tab-batch" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-base font-bold text-slate-900">อัปโหลดหลายรูปพร้อมกัน (Batch)</h2>
-          <p class="text-xs text-slate-500">เลือกหลายไฟล์ภาพเพื่อประมวลผลและส่งออกเป็น CSV</p>
+          <h2 class="text-base font-bold text-slate-900">อัปโหลดหลายรูปพร้อมกัน (วิเคราะห์เต็มรูป)</h2>
+          <p class="text-xs text-slate-500">เลือกรูปภาพจากเครื่องหรือแกลเลอรี ระบบจะนับจุดทั่วทั้งรูปและส่งออก CSV ได้</p>
         </div>
         <div class="flex items-center gap-2">
           <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-[#0b63ce] hover:bg-blue-700 text-white text-xs font-semibold transition">
@@ -176,6 +176,7 @@
         <table class="w-full text-left text-xs sm:text-sm">
           <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
             <tr>
+              <th class="py-2.5 px-3">ภาพ (เต็มรูป)</th>
               <th class="py-2.5 px-3">ไฟล์</th>
               <th class="py-2.5 px-3">ผลประเมิน</th>
               <th class="py-2.5 px-3 text-right">จำนวนจุด</th>
@@ -184,7 +185,7 @@
           </thead>
           <tbody id="batchTableBody" class="divide-y divide-slate-100">
             <tr>
-              <td colspan="4" class="py-6 text-center text-slate-400">ยังไม่มีไฟล์ที่ประมวลผล</td>
+              <td colspan="5" class="py-6 text-center text-slate-400">ยังไม่มีไฟล์ที่ประมวลผล</td>
             </tr>
           </tbody>
         </table>
@@ -206,23 +207,23 @@
 
     <!-- Tab: Calibration -->
     <section id="tab-calib" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
-      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานกรอบเล็งและจำนวนจุด</h2>
+      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานกรอบกล้องสดและจำนวนจุด</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
         <div>
-          <label class="block text-slate-600 mb-1">ความกว้างกรอบวิเคราะห์ (% ภาพ: <span id="roiWLabel">36</span>%)</label>
+          <label class="block text-slate-600 mb-1">ความกว้างกรอบกล้องสด (% ภาพ: <span id="roiWLabel">36</span>%)</label>
           <input id="roiWInput" type="range" min="15" max="80" value="36" class="w-full accent-[#0b63ce]" />
         </div>
         <div>
-          <label class="block text-slate-600 mb-1">ความสูงกรอบวิเคราะห์ (% ภาพ: <span id="roiHLabel">62</span>%)</label>
+          <label class="block text-slate-600 mb-1">ความสูงกรอบกล้องสด (% ภาพ: <span id="roiHLabel">62</span>%)</label>
           <input id="roiHInput" type="range" min="20" max="90" value="62" class="w-full accent-[#0b63ce]" />
         </div>
         <div>
-          <label class="block text-slate-600 mb-1">ความเข้มสีแดงขั้นต่ำ (Min Saturation: <span id="satValLabel">85</span>)</label>
-          <input id="minSatInput" type="range" min="30" max="220" value="85" class="w-full accent-[#0b63ce]" />
+          <label class="block text-slate-600 mb-1">ความเข้มสีแดงขั้นต่ำ (Min Saturation: <span id="satValLabel">80</span>)</label>
+          <input id="minSatInput" type="range" min="30" max="220" value="80" class="w-full accent-[#0b63ce]" />
         </div>
         <div>
-          <label class="block text-slate-600 mb-1">ขนาดจุดขั้นต่ำ (Min Area px: <span id="areaValLabel">3</span>)</label>
-          <input id="minAreaInput" type="range" min="1" max="25" value="3" class="w-full accent-[#0b63ce]" />
+          <label class="block text-slate-600 mb-1">ขนาดจุดขั้นต่ำ (Min Area px: <span id="areaValLabel">2</span>)</label>
+          <input id="minAreaInput" type="range" min="1" max="25" value="2" class="w-full accent-[#0b63ce]" />
         </div>
         <div>
           <label class="block text-slate-600 mb-1">เกณฑ์จุดระดับ 10³ (Ref 10³ Dots: <span id="ref103Label">15</span>)</label>
@@ -241,9 +242,6 @@
           <input id="ref106Input" type="range" min="250" max="850" value="450" class="w-full accent-[#0b63ce]" />
         </div>
       </div>
-      <p class="text-xs text-slate-500">
-        ปรับความกว้าง/สูงของกรอบวิเคราะห์ให้พอดีกับแผ่นวุ้น TTC-Agar ตรงกลางภาพ เพื่อตัดมือและขอบด้านข้างออกทั้งหมด
-      </p>
     </section>
 
     <!-- Tab: Scale Guide -->
@@ -290,11 +288,10 @@
         class="w-full h-full object-cover">
       </video>
 
-      <!-- Target Framing Guide (สัดส่วนตรงกับกรอบครอปกลางภาพ) -->
       <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6">
         <div class="w-36 h-72 max-h-[62vh] border-2 border-dashed border-amber-300 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.52)] flex items-end justify-center pb-3">
           <span class="px-2.5 py-1 rounded-full bg-black/80 text-amber-200 text-[11px] font-medium text-center">
-            วางแผ่นวุ้นให้อยู่ในกรอบนี้เท่านั้น
+            วางแผ่นวุ้นให้อยู่ในกรอบนี้
           </span>
         </div>
       </div>
@@ -316,7 +313,7 @@
       <div class="px-5 py-4 bg-[#0b63ce] text-white flex items-center justify-between">
         <div>
           <div class="text-xs text-blue-100">ผลการวิเคราะห์ปริมาณเชื้อแบคทีเรีย</div>
-          <div class="text-base font-bold">TTC-Agar Instant Result</div>
+          <div id="modalSourceLabel" class="text-base font-bold">TTC-Agar Instant Result</div>
         </div>
         <button
           type="button"
@@ -330,7 +327,7 @@
         <div class="rounded-2xl bg-blue-50 border border-blue-100 p-4 text-center">
           <div class="text-xs font-medium text-slate-500">ระดับปริมาณเชื้อที่ประเมินได้</div>
           <div id="modalResultClass" class="text-3xl font-extrabold text-[#0b63ce] mt-1">10^4</div>
-          <div class="text-xs text-slate-500 mt-0.5">per ml (วิเคราะห์เฉพาะพื้นที่ในกรอบแผ่นวุ้น)</div>
+          <div id="modalModeSub" class="text-xs text-slate-500 mt-0.5">per ml</div>
         </div>
 
         <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-900">
@@ -386,8 +383,8 @@
       // --- Calibration State ---
       let roiWidthPct = 36;
       let roiHeightPct = 62;
-      let minSaturation = 85;
-      let minColonyArea = 3;
+      let minSaturation = 80;
+      let minColonyArea = 2;
       let refDots = {
         d10_3: 15,
         d10_4: 55,
@@ -413,6 +410,8 @@
       const closeResultModalBtn = document.getElementById("closeResultModalBtn");
       const scanAgainBtn = document.getElementById("scanAgainBtn");
       const saveAndCloseResultBtn = document.getElementById("saveAndCloseResultBtn");
+      const modalSourceLabel = document.getElementById("modalSourceLabel");
+      const modalModeSub = document.getElementById("modalModeSub");
       const modalResultClass = document.getElementById("modalResultClass");
       const modalDotsCount = document.getElementById("modalDotsCount");
       const modalRedArea = document.getElementById("modalRedArea");
@@ -519,7 +518,7 @@
 
       // --- Dot-Count Primary Classification (11 Levels) ---
       function classifyByDotCount(dotCount, redRatio) {
-        if (dotCount === 0 || redRatio < 0.0001) {
+        if (dotCount === 0 || redRatio < 0.00005) {
           return { label: "N/D", hint: "0 จุด" };
         }
 
@@ -565,26 +564,14 @@
         };
       }
 
-      // --- Center ROI Crop & Colony Counter ---
-      function analyzeCenterRoiCanvas(sourceCanvas) {
-        const srcW = sourceCanvas.width;
-        const srcH = sourceCanvas.height;
-
-        // คำนวณกรอบสี่เหลี่ยมตรงกลาง (ROI) เพื่อตัดพื้นที่รอบข้างและนิ้วมือออก
-        const roiW = Math.max(40, Math.round(srcW * (roiWidthPct / 100)));
-        const roiH = Math.max(40, Math.round(srcH * (roiHeightPct / 100)));
-        const roiX = Math.max(0, Math.round((srcW - roiW) / 2));
-        const roiY = Math.max(0, Math.round((srcH - roiH) / 2));
-
-        const roiCanvas = document.createElement("canvas");
-        roiCanvas.width = roiW;
-        roiCanvas.height = roiH;
-        const roiCtx = roiCanvas.getContext("2d");
-        roiCtx.drawImage(sourceCanvas, roiX, roiY, roiW, roiH, 0, 0, roiW, roiH);
-
-        const imgData = roiCtx.getImageData(0, 0, roiW, roiH);
+      // --- Core Colony Counter on Any Canvas (Full or Pre-Cropped) ---
+      function countColoniesOnCanvas(targetCanvas) {
+        const w = targetCanvas.width;
+        const h = targetCanvas.height;
+        const ctx = targetCanvas.getContext("2d");
+        const imgData = ctx.getImageData(0, 0, w, h);
         const data = imgData.data;
-        const totalPixels = roiW * roiH;
+        const totalPixels = w * h;
 
         const mask = new Uint8Array(totalPixels);
         let redPixels = 0;
@@ -592,8 +579,7 @@
         for (let i = 0; i < totalPixels; i++) {
           const idx = i * 4;
           const { h: hue, s, v } = rgbToHsv(data[idx], data[idx + 1], data[idx + 2]);
-          // จับเฉพาะสีแดงของโคโลนี TTC-Agar และลดสีส้มอ่อน/ผิวหนัง
-          const isRed = ((hue <= 12 || hue >= 345) && s >= minSaturation && v >= 45);
+          const isRed = ((hue <= 14 || hue >= 344) && s >= minSaturation && v >= 40);
           if (isRed) {
             mask[i] = 1;
             redPixels++;
@@ -609,13 +595,13 @@
             const queue = [start];
             visited[start] = 1;
             let area = 0;
-            let minX = roiW, maxX = 0, minY = roiH, maxY = 0;
+            let minX = w, maxX = 0, minY = h, maxY = 0;
 
             while (queue.length > 0) {
               const curr = queue.pop();
               area++;
-              const cx = curr % roiW;
-              const cy = Math.floor(curr / roiW);
+              const cx = curr % w;
+              const cy = Math.floor(curr / w);
               if (cx < minX) minX = cx;
               if (cx > maxX) maxX = cx;
               if (cy < minY) minY = cy;
@@ -625,16 +611,16 @@
                 const n = curr - 1;
                 if (mask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
               }
-              if (cx < roiW - 1) {
+              if (cx < w - 1) {
                 const n = curr + 1;
                 if (mask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
               }
               if (cy > 0) {
-                const n = curr - roiW;
+                const n = curr - w;
                 if (mask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
               }
-              if (cy < roiH - 1) {
-                const n = curr + roiW;
+              if (cy < h - 1) {
+                const n = curr + w;
                 if (mask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
               }
             }
@@ -649,16 +635,15 @@
         const redRatio = totalPixels > 0 ? redPixels / totalPixels : 0;
         const classified = classifyByDotCount(dotCount, redRatio);
 
-        // วาดผลลัพธ์เฉพาะกรอบที่ครอปมาวิเคราะห์
         const outCanvas = document.createElement("canvas");
-        outCanvas.width = roiW;
-        outCanvas.height = roiH;
+        outCanvas.width = w;
+        outCanvas.height = h;
         const outCtx = outCanvas.getContext("2d");
-        outCtx.drawImage(roiCanvas, 0, 0);
+        outCtx.drawImage(targetCanvas, 0, 0);
         outCtx.strokeStyle = "#22c55e";
-        outCtx.lineWidth = Math.max(1.5, Math.min(roiW, roiH) / 180);
+        outCtx.lineWidth = Math.max(1.5, Math.min(w, h) / 220);
 
-        const drawLimit = Math.min(boxes.length, 2000);
+        const drawLimit = Math.min(boxes.length, 2500);
         for (let i = 0; i < drawLimit; i++) {
           const b = boxes[i];
           outCtx.strokeRect(b.minX, b.minY, Math.max(2, b.maxX - b.minX), Math.max(2, b.maxY - b.minY));
@@ -671,6 +656,35 @@
           redRatio,
           redAreaPercent: (redRatio * 100).toFixed(2),
           annotatedCanvas: outCanvas
+        };
+      }
+
+      // --- Live Camera: Crop Center Framing Zone ---
+      function analyzeLiveCameraFrame(sourceCanvas) {
+        const srcW = sourceCanvas.width;
+        const srcH = sourceCanvas.height;
+
+        const roiW = Math.max(40, Math.round(srcW * (roiWidthPct / 100)));
+        const roiH = Math.max(40, Math.round(srcH * (roiHeightPct / 100)));
+        const roiX = Math.max(0, Math.round((srcW - roiW) / 2));
+        const roiY = Math.max(0, Math.round((srcH - roiH) / 2));
+
+        const roiCanvas = document.createElement("canvas");
+        roiCanvas.width = roiW;
+        roiCanvas.height = roiH;
+        roiCanvas.getContext("2d").drawImage(sourceCanvas, roiX, roiY, roiW, roiH, 0, 0, roiW, roiH);
+
+        return {
+          ...countColoniesOnCanvas(roiCanvas),
+          modeLabel: "โหมดกล้องสด (ตัดเฉพาะในกรอบกลาง)"
+        };
+      }
+
+      // --- Batch File Upload: Analyze Full Image ---
+      function analyzeFullImageCanvas(sourceCanvas) {
+        return {
+          ...countColoniesOnCanvas(sourceCanvas),
+          modeLabel: "โหมดอัปโหลดไฟล์ (วิเคราะห์เต็มรูป)"
         };
       }
 
@@ -709,7 +723,7 @@
       function captureAndShowResult() {
         if (!fsVideo.videoWidth || !fsVideo.videoHeight) return;
 
-        const maxDim = 720;
+        const maxDim = 800;
         const scale = Math.min(1, maxDim / Math.max(fsVideo.videoWidth, fsVideo.videoHeight));
         const snapCanvas = document.createElement("canvas");
         snapCanvas.width = Math.round(fsVideo.videoWidth * scale);
@@ -718,12 +732,14 @@
 
         closeFullscreenCamera();
 
-        const analysis = analyzeCenterRoiCanvas(snapCanvas);
+        const analysis = analyzeLiveCameraFrame(snapCanvas);
         const nowText = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
         latestScanRecord = {
           id: Date.now(),
           time: nowText,
+          sourceTitle: "TTC-Agar Live Scan",
+          modeLabel: analysis.modeLabel,
           concentrationClass: analysis.concentrationClass,
           dotCount: analysis.dotCount,
           redAreaPercent: analysis.redAreaPercent,
@@ -736,6 +752,8 @@
       }
 
       function renderResultModal(analysis, record) {
+        modalSourceLabel.textContent = record.sourceTitle || "TTC-Agar Instant Result";
+        modalModeSub.textContent = `per ml • ${record.modeLabel || ""}`;
         modalResultClass.textContent = record.concentrationClass;
         modalDotsCount.textContent = `${record.dotCount} จุด`;
         modalRedArea.textContent = `${record.redAreaPercent}%`;
@@ -782,7 +800,7 @@
         `).join("");
       }
 
-      // --- Batch Processing ---
+      // --- Batch Processing (Full Image) ---
       batchFileInput.addEventListener("change", async (e) => {
         const files = Array.from(e.target.files || []);
         if (files.length === 0) return;
@@ -792,18 +810,24 @@
 
         for (const file of files) {
           const img = await loadImageFromFile(file);
-          const tempCanvas = document.createElement("canvas");
-          const scale = Math.min(1, 720 / Math.max(img.width, img.height));
-          tempCanvas.width = Math.round(img.width * scale);
-          tempCanvas.height = Math.round(img.height * scale);
-          tempCanvas.getContext("2d").drawImage(img, 0, 0, tempCanvas.width, tempCanvas.height);
+          const fullCanvas = document.createElement("canvas");
+          const maxDim = 900;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          fullCanvas.width = Math.round(img.width * scale);
+          fullCanvas.height = Math.round(img.height * scale);
+          fullCanvas.getContext("2d").drawImage(img, 0, 0, fullCanvas.width, fullCanvas.height);
 
-          const res = analyzeCenterRoiCanvas(tempCanvas);
+          const res = analyzeFullImageCanvas(fullCanvas);
+          const thumbUrl = res.annotatedCanvas.toDataURL("image/jpeg", 0.8);
+
           batchResults.push({
             fileName: file.name,
             concentrationClass: res.concentrationClass,
             dotCount: res.dotCount,
-            redAreaPercent: res.redAreaPercent
+            redAreaPercent: res.redAreaPercent,
+            refHint: res.refHint,
+            thumbUrl,
+            analysis: res
           });
         }
 
@@ -826,14 +850,38 @@
       }
 
       function renderBatchTable() {
-        batchTableBody.innerHTML = batchResults.map((row) => `
-          <tr>
-            <td class="py-2.5 px-3 font-medium text-slate-800 truncate max-w-[150px]">${row.fileName}</td>
+        batchTableBody.innerHTML = batchResults.map((row, idx) => `
+          <tr class="cursor-pointer hover:bg-blue-50/40" data-batch-idx="${idx}">
+            <td class="py-2 px-3">
+              <img src="${row.thumbUrl}" alt="${row.fileName}" class="w-12 h-12 object-cover rounded-lg border border-slate-200" />
+            </td>
+            <td class="py-2.5 px-3 font-medium text-slate-800 truncate max-w-[140px]">${row.fileName}</td>
             <td class="py-2.5 px-3 font-bold text-[#0b63ce]">${row.concentrationClass}</td>
             <td class="py-2.5 px-3 text-right">${row.dotCount}</td>
             <td class="py-2.5 px-3 text-right">${row.redAreaPercent}%</td>
           </tr>
         `).join("");
+
+        batchTableBody.querySelectorAll("[data-batch-idx]").forEach((tr) => {
+          tr.addEventListener("click", () => {
+            const idx = Number(tr.getAttribute("data-batch-idx"));
+            const item = batchResults[idx];
+            if (!item) return;
+            const nowText = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            latestScanRecord = {
+              id: Date.now(),
+              time: nowText,
+              sourceTitle: item.fileName,
+              modeLabel: item.analysis.modeLabel,
+              concentrationClass: item.concentrationClass,
+              dotCount: item.dotCount,
+              redAreaPercent: item.redAreaPercent,
+              refHint: item.refHint,
+              note: ""
+            };
+            renderResultModal(item.analysis, latestScanRecord);
+          });
+        });
       }
 
       exportCsvBtn.addEventListener("click", () => {
@@ -873,6 +921,8 @@
 
       reopenLastResultBtn.addEventListener("click", () => {
         if (!latestScanRecord) return;
+        modalSourceLabel.textContent = latestScanRecord.sourceTitle || "TTC-Agar Instant Result";
+        modalModeSub.textContent = `per ml • ${latestScanRecord.modeLabel || ""}`;
         modalResultClass.textContent = latestScanRecord.concentrationClass;
         modalDotsCount.textContent = `${latestScanRecord.dotCount} จุด`;
         modalRedArea.textContent = `${latestScanRecord.redAreaPercent}%`;
