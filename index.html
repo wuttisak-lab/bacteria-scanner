@@ -33,11 +33,11 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">BactScan Pro</h1>
-          <p class="text-xs text-slate-500">TTC-Agar Bacteria Real-Time Scanner</p>
+          <p class="text-xs text-slate-500">TTC-Agar Dot-Count Analyzer</p>
         </div>
       </div>
       <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#0b63ce] text-xs font-semibold border border-blue-100">
-        v2.5 Fullscreen
+        v2.6 Dot-Based
       </span>
     </div>
   </header>
@@ -88,7 +88,7 @@
           <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">⚙️</span>
           <span>การเทียบมาตรฐาน (Calib)</span>
         </span>
-        <span class="text-xs text-slate-400">HSV / จุด</span>
+        <span class="text-xs text-slate-400">จุด / HSV</span>
       </button>
 
       <button
@@ -107,7 +107,7 @@
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           ระบบพร้อมใช้งาน
         </span>
-        <span>TTC-Agar Scale</span>
+        <span>Dot-Count Primary</span>
       </div>
     </section>
 
@@ -116,7 +116,7 @@
       <div class="flex items-start justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-slate-900">ถ่ายรูปสแกนและประมวลผลสด</h2>
-          <p class="text-xs text-slate-500 mt-0.5">กดปุ่มด้านล่างเพื่อเปิดกล้องเต็มจอ และแสดงผลลัพธ์ทันทีหลังถ่ายรูป</p>
+          <p class="text-xs text-slate-500 mt-0.5">วิเคราะห์จากจำนวนจุดที่ตรวจจับได้บนแผ่น TTC-Agar พร้อมแสดงผลทันที</p>
         </div>
         <button
           type="button"
@@ -179,7 +179,7 @@
             <tr>
               <th class="py-2.5 px-3">ไฟล์</th>
               <th class="py-2.5 px-3">ผลประเมิน</th>
-              <th class="py-2.5 px-3 text-right">จุด</th>
+              <th class="py-2.5 px-3 text-right">จำนวนจุด</th>
               <th class="py-2.5 px-3 text-right">% แดง</th>
             </tr>
           </thead>
@@ -207,19 +207,35 @@
 
     <!-- Tab: Calibration -->
     <section id="tab-calib" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
-      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานการตรวจจับสีแดง</h2>
+      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานจำนวนจุดและสีแดง</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
         <div>
-          <label class="block text-slate-600 mb-1">ความเข้มสีขั้นต่ำ (Min Saturation: <span id="satValLabel">65</span>)</label>
-          <input id="minSatInput" type="range" min="20" max="200" value="65" class="w-full accent-[#0b63ce]" />
+          <label class="block text-slate-600 mb-1">ความเข้มสีขั้นต่ำ (Min Saturation: <span id="satValLabel">55</span>)</label>
+          <input id="minSatInput" type="range" min="20" max="200" value="55" class="w-full accent-[#0b63ce]" />
         </div>
         <div>
-          <label class="block text-slate-600 mb-1">ขนาดจุดขั้นต่ำ (Min Area px: <span id="areaValLabel">3</span>)</label>
-          <input id="minAreaInput" type="range" min="1" max="30" value="3" class="w-full accent-[#0b63ce]" />
+          <label class="block text-slate-600 mb-1">ขนาดจุดขั้นต่ำ (Min Area px: <span id="areaValLabel">2</span>)</label>
+          <input id="minAreaInput" type="range" min="1" max="25" value="2" class="w-full accent-[#0b63ce]" />
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">เกณฑ์จุดระดับ 10³ (Ref 10³ Dots: <span id="ref103Label">18</span>)</label>
+          <input id="ref103Input" type="range" min="5" max="45" value="18" class="w-full accent-[#0b63ce]" />
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">เกณฑ์จุดระดับ 10⁴ (Ref 10⁴ Dots: <span id="ref104Label">65</span>)</label>
+          <input id="ref104Input" type="range" min="30" max="150" value="65" class="w-full accent-[#0b63ce]" />
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">เกณฑ์จุดระดับ 10⁵ (Ref 10⁵ Dots: <span id="ref105Label">260</span>)</label>
+          <input id="ref105Input" type="range" min="120" max="450" value="260" class="w-full accent-[#0b63ce]" />
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">เกณฑ์จุดระดับ 10⁶ (Ref 10⁶ Dots: <span id="ref106Label">520</span>)</label>
+          <input id="ref106Input" type="range" min="300" max="900" value="520" class="w-full accent-[#0b63ce]" />
         </div>
       </div>
       <p class="text-xs text-slate-500">
-        ปรับค่าให้เหมาะกับแสงไฟและสีของแผ่น TTC-Agar หน้างาน เพื่อให้การนับจุดสีแดงและสัดส่วนพื้นที่สีแดงแม่นยำขึ้น
+        ปรับค่าจำนวนจุดอ้างอิงให้สอดคล้องกับจำนวนจุดที่ตรวจจับได้จากรูปอ้างอิง TTC-Agar แต่ละระดับ
       </p>
     </section>
 
@@ -240,7 +256,7 @@
         <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-[#0b63ce]">10^7</span>
       </div>
       <p class="text-xs text-slate-500">
-        ระบบคำนวณจากสัดส่วนพื้นที่สีแดง (% Red Area) ความหนาแน่นจุดต่อพื้นที่ และจำนวนจุดที่ตรวจจับได้ เทียบกับแถบอ้างอิง TTC-Agar (10³ – 10⁷ per ml)
+        จัดกลุ่มตามจำนวนจุดสีแดงที่ตรวจจับได้เทียบกับจุดอ้างอิง 10³ – 10⁷ (และใช้ % พื้นที่สีแดงช่วยเสริมเมื่อจุดหนาแน่นสูงระดับ 10⁶–10⁷)
       </p>
     </section>
 
@@ -272,7 +288,7 @@
 
       <!-- Target Framing Guide -->
       <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6">
-        <div class="w-44 h-80 max-h-[68vh] border-2 border-dashed border-amber-300 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.38)] flex items-end justify-center pb-3">
+        <div class="w-44 h-80 max-h-[68vh] border-2 border-dashed border-amber-300 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.42)] flex items-end justify-center pb-3">
           <span class="px-3 py-1 rounded-full bg-black/75 text-amber-200 text-xs font-medium text-center">
             วางแผ่นวุ้นสีเหลืองให้อยู่ในกรอบ
           </span>
@@ -293,7 +309,6 @@
   <!-- INSTANT RESULT OVERLAY MODAL (N/D TO 10^7) -->
   <div id="resultOverlayModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-slate-200 my-auto">
-      <!-- Modal Top -->
       <div class="px-5 py-4 bg-[#0b63ce] text-white flex items-center justify-between">
         <div>
           <div class="text-xs text-blue-100">ผลการวิเคราะห์ปริมาณเชื้อแบคทีเรีย</div>
@@ -307,37 +322,32 @@
         </button>
       </div>
 
-      <!-- Modal Body -->
       <div class="p-5 space-y-4">
-        <!-- Main Scale Badge -->
         <div class="rounded-2xl bg-blue-50 border border-blue-100 p-4 text-center">
           <div class="text-xs font-medium text-slate-500">ระดับปริมาณเชื้อที่ประเมินได้</div>
-          <div id="modalResultClass" class="text-3xl font-extrabold text-[#0b63ce] mt-1">10^3</div>
-          <div class="text-xs text-slate-500 mt-0.5">per ml (เทียบสเกลอ้างอิง TTC-Agar)</div>
+          <div id="modalResultClass" class="text-3xl font-extrabold text-[#0b63ce] mt-1">10^4</div>
+          <div class="text-xs text-slate-500 mt-0.5">per ml (อ้างอิงจำนวนจุดบนแผ่น TTC-Agar)</div>
         </div>
 
-        <!-- Annotated Image -->
         <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
           <canvas id="resultAnnotatedCanvas" class="w-full max-h-64 object-contain mx-auto block"></canvas>
         </div>
 
-        <!-- Metrics -->
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
             <div class="text-[11px] text-slate-500">จำนวนจุด</div>
-            <div id="modalDotsCount" class="text-sm font-bold text-slate-900 mt-0.5">0</div>
+            <div id="modalDotsCount" class="text-sm font-bold text-[#0b63ce] mt-0.5">0 จุด</div>
           </div>
           <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
             <div class="text-[11px] text-slate-500">พื้นที่สีแดง</div>
             <div id="modalRedArea" class="text-sm font-bold text-slate-900 mt-0.5">0.00%</div>
           </div>
           <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-            <div class="text-[11px] text-slate-500">ความหนาแน่น</div>
-            <div id="modalDensity" class="text-sm font-bold text-slate-900 mt-0.5">0.0000</div>
+            <div class="text-[11px] text-slate-500">เกณฑ์อ้างอิงจุด</div>
+            <div id="modalRefHint" class="text-xs font-bold text-slate-700 mt-1">-</div>
           </div>
         </div>
 
-        <!-- Optional Sample Note -->
         <div>
           <label for="sampleNoteInput" class="block text-xs font-medium text-slate-600 mb-1">
             หมายเหตุ / จุดเก็บตัวอย่าง (ไม่บังคับ)
@@ -349,7 +359,6 @@
             class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0b63ce]" />
         </div>
 
-        <!-- Actions -->
         <div class="grid grid-cols-2 gap-2.5 pt-1">
           <button
             type="button"
@@ -370,24 +379,23 @@
 
   <script>
     (() => {
-      // --- State & Reference Scale ---
-      // ค่าอ้างอิงจากแถบ TTC-Agar (10^3 ถึง 10^7 per ml)
-      const REF_SCALE = [
-        { label: "10^3", redRatio: 0.012, dotDensity: 0.00018, dots: 14 },
-        { label: "10^4", redRatio: 0.045, dotDensity: 0.00065, dots: 52 },
-        { label: "10^5", redRatio: 0.145, dotDensity: 0.00220, dots: 175 },
-        { label: "10^6", redRatio: 0.295, dotDensity: 0.00520, dots: 410 },
-        { label: "10^7", redRatio: 0.460, dotDensity: 0.00950, dots: 750 }
-      ];
+      // --- Calibration State (อิงจำนวนจุดจากรูปอ้างอิงเป็นหลัก) ---
+      let minSaturation = 55;
+      let minColonyArea = 2;
+      let refDots = {
+        d10_3: 18,
+        d10_4: 65,
+        d10_5: 260,
+        d10_6: 520,
+        d10_7: 850
+      };
 
-      let minSaturation = 65;
-      let minColonyArea = 3;
       let scanHistory = [];
       let batchResults = [];
       let latestScanRecord = null;
       let fsStream = null;
 
-      // --- Elements ---
+      // --- DOM Elements ---
       const liveScanNavBtn = document.getElementById("liveScanNavBtn");
       const openCamQuickBtn = document.getElementById("openCamQuickBtn");
       const modal = document.getElementById("fullscreenCameraModal");
@@ -402,7 +410,7 @@
       const modalResultClass = document.getElementById("modalResultClass");
       const modalDotsCount = document.getElementById("modalDotsCount");
       const modalRedArea = document.getElementById("modalRedArea");
-      const modalDensity = document.getElementById("modalDensity");
+      const modalRefHint = document.getElementById("modalRefHint");
       const resultAnnotatedCanvas = document.getElementById("resultAnnotatedCanvas");
       const sampleNoteInput = document.getElementById("sampleNoteInput");
 
@@ -418,12 +426,22 @@
       const historyList = document.getElementById("historyList");
       const historyCountBadge = document.getElementById("historyCountBadge");
       const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
       const minSatInput = document.getElementById("minSatInput");
       const minAreaInput = document.getElementById("minAreaInput");
       const satValLabel = document.getElementById("satValLabel");
       const areaValLabel = document.getElementById("areaValLabel");
 
-      // --- Tab Switching ---
+      const ref103Input = document.getElementById("ref103Input");
+      const ref104Input = document.getElementById("ref104Input");
+      const ref105Input = document.getElementById("ref105Input");
+      const ref106Input = document.getElementById("ref106Input");
+      const ref103Label = document.getElementById("ref103Label");
+      const ref104Label = document.getElementById("ref104Label");
+      const ref105Label = document.getElementById("ref105Label");
+      const ref106Label = document.getElementById("ref106Label");
+
+      // --- Tab Navigation ---
       document.querySelectorAll("[data-tab-btn]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const target = btn.getAttribute("data-tab-btn");
@@ -433,7 +451,7 @@
         });
       });
 
-      // --- Calibration Controls ---
+      // --- Calibration Bindings ---
       minSatInput.addEventListener("input", () => {
         minSaturation = Number(minSatInput.value);
         satValLabel.textContent = minSaturation;
@@ -444,7 +462,24 @@
         areaValLabel.textContent = minColonyArea;
       });
 
-      // --- RGB -> HSV Helper ---
+      function syncRefDots() {
+        refDots.d10_3 = Number(ref103Input.value);
+        refDots.d10_4 = Math.max(refDots.d10_3 + 10, Number(ref104Input.value));
+        refDots.d10_5 = Math.max(refDots.d10_4 + 40, Number(ref105Input.value));
+        refDots.d10_6 = Math.max(refDots.d10_5 + 80, Number(ref106Input.value));
+        refDots.d10_7 = Math.round(refDots.d10_6 * 1.6);
+
+        ref103Label.textContent = refDots.d10_3;
+        ref104Label.textContent = refDots.d10_4;
+        ref105Label.textContent = refDots.d10_5;
+        ref106Label.textContent = refDots.d10_6;
+      }
+
+      [ref103Input, ref104Input, ref105Input, ref106Input].forEach((el) => {
+        el.addEventListener("input", syncRefDots);
+      });
+
+      // --- RGB -> HSV ---
       function rgbToHsv(r, g, b) {
         r /= 255; g /= 255; b /= 255;
         const max = Math.max(r, g, b);
@@ -461,25 +496,86 @@
         return { h, s, v };
       }
 
-      // --- Colony Detection & Connected Components ---
+      // --- Dot-Count Primary Classification (11 Levels) ---
+      function classifyByDotCount(dotCount, redRatio) {
+        if (dotCount === 0 || redRatio < 0.00005) {
+          return { label: "N/D", hint: "0 จุด" };
+        }
+
+        const anchors = [
+          { pos: 0, dots: refDots.d10_3 },
+          { pos: 1, dots: refDots.d10_4 },
+          { pos: 2, dots: refDots.d10_5 },
+          { pos: 3, dots: refDots.d10_6 },
+          { pos: 4, dots: refDots.d10_7 }
+        ];
+
+        let scalePos = 0;
+        if (dotCount <= anchors[0].dots) {
+          scalePos = Math.max(-0.6, (dotCount / anchors[0].dots) - 1);
+        } else if (dotCount >= anchors[4].dots) {
+          scalePos = 4 + Math.min(0.6, (dotCount - anchors[4].dots) / anchors[4].dots);
+        } else {
+          for (let i = 0; i < anchors.length - 1; i++) {
+            const a = anchors[i];
+            const b = anchors[i + 1];
+            if (dotCount >= a.dots && dotCount <= b.dots) {
+              scalePos = a.pos + (dotCount - a.dots) / Math.max(1, b.dots - a.dots);
+              break;
+            }
+          }
+        }
+
+        let label = "10^3";
+        if (scalePos < -0.25) label = "<10^3";
+        else if (scalePos < 0.25) label = "10^3";
+        else if (scalePos < 0.75) label = "<10^4";
+        else if (scalePos < 1.25) label = "10^4";
+        else if (scalePos < 1.75) label = "<10^5";
+        else if (scalePos < 2.25) label = "10^5";
+        else if (scalePos < 2.75) label = "<10^6";
+        else if (scalePos < 3.25) label = "10^6";
+        else if (scalePos < 3.75) label = "<10^7";
+        else label = "10^7";
+
+        return {
+          label,
+          hint: `${refDots.d10_3}/${refDots.d10_4}/${refDots.d10_5}/${refDots.d10_6}`
+        };
+      }
+
+      // --- Image Colony Counter ---
       function analyzeCanvasImage(sourceCanvas) {
         const ctx = sourceCanvas.getContext("2d");
         const w = sourceCanvas.width;
         const h = sourceCanvas.height;
+
+        // ตัดขอบรอบนอกออกเล็กน้อย (5%) เพื่อลดขอบกรอบหรือแถบด้านข้าง
+        const xStart = Math.floor(w * 0.05);
+        const xEnd = Math.ceil(w * 0.95);
+        const yStart = Math.floor(h * 0.05);
+        const yEnd = Math.ceil(h * 0.95);
+
         const imgData = ctx.getImageData(0, 0, w, h);
         const data = imgData.data;
         const totalPixels = w * h;
 
         const mask = new Uint8Array(totalPixels);
         let redPixels = 0;
+        let roiPixels = 0;
 
-        for (let i = 0; i < totalPixels; i++) {
-          const idx = i * 4;
-          const { h: hue, s, v } = rgbToHsv(data[idx], data[idx + 1], data[idx + 2]);
-          const isRed = ((hue <= 16 || hue >= 340) && s >= minSaturation && v >= 45);
-          if (isRed) {
-            mask[i] = 1;
-            redPixels++;
+        for (let y = yStart; y < yEnd; y++) {
+          for (let x = xStart; x < xEnd; x++) {
+            roiPixels++;
+            const i = y * w + x;
+            const idx = i * 4;
+            const { h: hue, s, v } = rgbToHsv(data[idx], data[idx + 1], data[idx + 2]);
+            // ตรวจจับสีแดง/แดงอมส้มของโคโลนี TTC-Agar
+            const isRed = ((hue <= 18 || hue >= 338) && s >= minSaturation && v >= 40);
+            if (isRed) {
+              mask[i] = 1;
+              redPixels++;
+            }
           }
         }
 
@@ -487,112 +583,76 @@
         const boxes = [];
         let dotCount = 0;
 
-        for (let start = 0; start < totalPixels; start++) {
-          if (mask[start] === 1 && visited[start] === 0) {
-            const queue = [start];
-            visited[start] = 1;
-            let area = 0;
-            let minX = w, maxX = 0, minY = h, maxY = 0;
+        for (let y = yStart; y < yEnd; y++) {
+          for (let x = xStart; x < xEnd; x++) {
+            const start = y * w + x;
+            if (mask[start] === 1 && visited[start] === 0) {
+              const queue = [start];
+              visited[start] = 1;
+              let area = 0;
+              let minX = x, maxX = x, minY = y, maxY = y;
 
-            while (queue.length > 0) {
-              const curr = queue.pop();
-              area++;
-              const cx = curr % w;
-              const cy = Math.floor(curr / w);
-              if (cx < minX) minX = cx;
-              if (cx > maxX) maxX = cx;
-              if (cy < minY) minY = cy;
-              if (cy > maxY) maxY = cy;
+              while (queue.length > 0) {
+                const curr = queue.pop();
+                area++;
+                const cx = curr % w;
+                const cy = Math.floor(curr / w);
+                if (cx < minX) minX = cx;
+                if (cx > maxX) maxX = cx;
+                if (cy < minY) minY = cy;
+                if (cy > maxY) maxY = cy;
 
-              const neighbors = [];
-              if (cx > 0) neighbors.push(curr - 1);
-              if (cx < w - 1) neighbors.push(curr + 1);
-              if (cy > 0) neighbors.push(curr - w);
-              if (cy < h - 1) neighbors.push(curr + w);
-
-              for (let n = 0; n < neighbors.length; n++) {
-                const nb = neighbors[n];
-                if (mask[nb] === 1 && visited[nb] === 0) {
-                  visited[nb] = 1;
-                  queue.push(nb);
+                if (cx > xStart) {
+                  const n = curr - 1;
+                  if (mask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
+                }
+                if (cx < xEnd - 1) {
+                  const n = curr + 1;
+                  if (mask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
+                }
+                if (cy > yStart) {
+                  const n = curr - w;
+                  if (mask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
+                }
+                if (cy < yEnd - 1) {
+                  const n = curr + w;
+                  if (mask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
                 }
               }
-            }
 
-            if (area >= minColonyArea) {
-              dotCount++;
-              boxes.push({ minX, minY, maxX, maxY });
+              if (area >= minColonyArea) {
+                dotCount++;
+                boxes.push({ minX, minY, maxX, maxY });
+              }
             }
           }
         }
 
-        const redRatio = redPixels / totalPixels;
-        const dotDensity = dotCount / totalPixels;
-        const concentrationClass = classifyScale11(dotCount, redRatio, dotDensity);
+        const redRatio = roiPixels > 0 ? redPixels / roiPixels : 0;
+        const classified = classifyByDotCount(dotCount, redRatio);
 
-        // Draw annotated preview
         const outCanvas = document.createElement("canvas");
         outCanvas.width = w;
         outCanvas.height = h;
         const outCtx = outCanvas.getContext("2d");
         outCtx.drawImage(sourceCanvas, 0, 0);
         outCtx.strokeStyle = "#22c55e";
-        outCtx.lineWidth = Math.max(1.5, Math.min(w, h) / 220);
+        outCtx.lineWidth = Math.max(1.5, Math.min(w, h) / 240);
 
-        const drawLimit = Math.min(boxes.length, 1500);
+        const drawLimit = Math.min(boxes.length, 2000);
         for (let i = 0; i < drawLimit; i++) {
           const b = boxes[i];
           outCtx.strokeRect(b.minX, b.minY, Math.max(2, b.maxX - b.minX), Math.max(2, b.maxY - b.minY));
         }
 
         return {
-          concentrationClass,
+          concentrationClass: classified.label,
+          refHint: classified.hint,
           dotCount,
           redRatio,
           redAreaPercent: (redRatio * 100).toFixed(2),
-          dotDensity,
           annotatedCanvas: outCanvas
         };
-      }
-
-      // --- Scale Position & 11-Class Classification ---
-      function positionOnScale(val, refArray) {
-        if (val <= refArray[0]) {
-          return refArray[0] > 0 ? Math.max(-0.5, (val / refArray[0]) - 1) : 0;
-        }
-        if (val >= refArray[refArray.length - 1]) {
-          const last = refArray[refArray.length - 1];
-          return 4 + Math.min(0.5, last > 0 ? (val - last) / last : 0);
-        }
-        for (let i = 0; i < refArray.length - 1; i++) {
-          const low = refArray[i];
-          const high = refArray[i + 1];
-          if (val >= low && val <= high) {
-            return high === low ? i : i + (val - low) / (high - low);
-          }
-        }
-        return 0;
-      }
-
-      function classifyScale11(dotCount, redRatio, dotDensity) {
-        if (dotCount === 0 || redRatio < 0.0001) return "N/D";
-
-        const posRatio = positionOnScale(redRatio, REF_SCALE.map((r) => r.redRatio));
-        const posDensity = positionOnScale(dotDensity, REF_SCALE.map((r) => r.dotDensity));
-        const posDots = positionOnScale(dotCount, REF_SCALE.map((r) => r.dots));
-
-        const score = (0.45 * posRatio) + (0.35 * posDensity) + (0.20 * posDots);
-
-        if (score < -0.25) return "<10^3";
-        if (score < 0.25) return "10^3";
-        if (score < 0.75) return "<10^4";
-        if (score < 1.25) return "10^4";
-        if (score < 1.75) return "<10^5";
-        if (score < 2.25) return "10^5";
-        if (score < 2.75) return "<10^6";
-        if (score < 3.25) return "10^6";
-        if (score < 3.75) return "<10^7";
-        return "10^7";
       }
 
       // --- Fullscreen Camera Controls ---
@@ -630,7 +690,6 @@
       function captureAndShowResult() {
         if (!fsVideo.videoWidth || !fsVideo.videoHeight) return;
 
-        // ปรับขนาดให้ประมวลผลไวบนมือถือ
         const maxDim = 640;
         const scale = Math.min(1, maxDim / Math.max(fsVideo.videoWidth, fsVideo.videoHeight));
         const snapCanvas = document.createElement("canvas");
@@ -649,7 +708,7 @@
           concentrationClass: analysis.concentrationClass,
           dotCount: analysis.dotCount,
           redAreaPercent: analysis.redAreaPercent,
-          dotDensity: analysis.dotDensity,
+          refHint: analysis.refHint,
           note: ""
         };
 
@@ -661,7 +720,7 @@
         modalResultClass.textContent = record.concentrationClass;
         modalDotsCount.textContent = `${record.dotCount} จุด`;
         modalRedArea.textContent = `${record.redAreaPercent}%`;
-        modalDensity.textContent = record.dotDensity.toFixed(5);
+        modalRefHint.textContent = record.refHint;
         sampleNoteInput.value = record.note || "";
 
         const rCtx = resultAnnotatedCanvas.getContext("2d");
@@ -676,7 +735,7 @@
       function updateLastResultCard(record) {
         lastResultCard.classList.remove("hidden");
         lastCardClass.textContent = record.concentrationClass;
-        lastCardDots.textContent = `${record.dotCount}`;
+        lastCardDots.textContent = `${record.dotCount} จุด`;
         lastCardArea.textContent = `${record.redAreaPercent}%`;
       }
 
@@ -697,7 +756,7 @@
           <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
             <div>
               <div class="font-bold text-[#0b63ce]">${item.concentrationClass} <span class="text-xs font-normal text-slate-500">per ml</span></div>
-              <div class="text-xs text-slate-500">เวลา ${item.time} • จุด: ${item.dotCount} • พื้นที่แดง: ${item.redAreaPercent}%</div>
+              <div class="text-xs text-slate-500">เวลา ${item.time} • จำนวนจุด: ${item.dotCount} • พื้นที่แดง: ${item.redAreaPercent}%</div>
               ${item.note ? `<div class="text-xs text-slate-700 mt-0.5">หมายเหตุ: ${item.note}</div>` : ""}
             </div>
           </div>
@@ -798,7 +857,7 @@
         modalResultClass.textContent = latestScanRecord.concentrationClass;
         modalDotsCount.textContent = `${latestScanRecord.dotCount} จุด`;
         modalRedArea.textContent = `${latestScanRecord.redAreaPercent}%`;
-        modalDensity.textContent = latestScanRecord.dotDensity.toFixed(5);
+        modalRefHint.textContent = latestScanRecord.refHint || "-";
         sampleNoteInput.value = latestScanRecord.note || "";
         resultModal.classList.remove("hidden");
       });
