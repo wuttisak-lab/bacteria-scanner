@@ -1,904 +1,228 @@
-<!DOCTYPE html>
-<html lang="th">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BactScan Pro — AI-Powered TTC-Agar Scanner</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    * {
-      font-family: 'Prompt', sans-serif;
-      -webkit-tap-highlight-color: transparent;
+import cv2
+import numpy as np
+
+
+def report_bacteria(spot_count: int) -> str:
+    """แปลงจำนวนจุดสีเข้มเป็นรายงานผลแบคทีเรียตามเกณฑ์ที่กำหนด"""
+    if spot_count == 0:
+        return "N/D"
+    elif spot_count < 12:
+        return "<10^3"
+    elif spot_count == 12:
+        return "10^3"
+    elif spot_count < 47:
+        return "<10^4"
+    elif spot_count == 47:
+        return "10^4"
+    elif spot_count < 235:
+        return "<10^5"
+    elif 235 <= spot_count <= 245:
+        return "10^5"
+    elif spot_count < 530:
+        return "<10^6"
+    elif 530 <= spot_count <= 570:
+        return "10^6"
+    elif spot_count < 1200:
+        return "<10^7"
+    elif 1200 <= spot_count <= 1500:
+        return "10^7"
+    else:
+        return f">10^7 ({spot_count} spots)"
+
+
+def extract_scan_box(
+    image: np.ndarray,
+    mode: str = "center_ratio",
+    box_px: tuple[int, int, int, int] = (100, 100, 200, 500),
+    width_ratio: float = 0.4,
+    height_ratio: float = 0.85,
+) -> tuple[np.ndarray, tuple[int, int, int, int]]:
+    """ตัดพื้นที่สแกน 2cm x 5cm (สัดส่วน 2 : 5) และคืนค่า (ภาพ ROI, พิกัด x1, y1, x2, y2)"""
+    img_h, img_w = image.shape[:2]
+
+    if mode == "manual":
+        x, y, w, h = box_px
+        x1 = max(0, x)
+        y1 = max(0, y)
+        x2 = min(img_w, x + w)
+        y2 = min(img_h, y + h)
+        return image[y1:y2, x1:x2], (x1, y1, x2, y2)
+
+    target_w = int(img_w * width_ratio)
+    target_h = int(target_w * (5.0 / 2.0))
+
+    if target_h > int(img_h * height_ratio):
+        target_h = int(img_h * height_ratio)
+        target_w = int(target_h * (2.0 / 5.0))
+
+    cx, cy = img_w // 2, img_h // 2
+    x1 = max(0, cx - target_w // 2)
+    y1 = max(0, cy - target_h // 2)
+    x2 = min(img_w, x1 + target_w)
+    y2 = min(img_h, y1 + target_h)
+
+    return image[y1:y2, x1:x2], (x1, y1, x2, y2)
+
+
+def display_result_on_screen(
+    full_image: np.ndarray,
+    roi: np.ndarray,
+    box_coords: tuple[int, int, int, int],
+    spot_mask: np.ndarray,
+    spot_count: int,
+    report_text: str,
+) -> None:
+    """แสดงผลบนหน้าจอทันทีหลังสแกนเสร็จ ทั้งคอนโซลและหน้าต่างภาพ"""
+    # 1. แสดงผลบนหน้าจอคอนโซล
+    print("=" * 45)
+    print("ผลการสแกนวิเคราะห์แบคทีเรียเสร็จสมบูรณ์")
+    print(f"จำนวนจุดสีเข้มที่นับได้ : {spot_count} จุด")
+    print(f"รายงานผลแบคทีเรีย       : {report_text}")
+    print("=" * 45)
+
+    # 2. เตรียมภาพแสดงผลบนหน้าจอ
+    x1, y1, x2, y2 = box_coords
+    full_vis = full_image.copy()
+    cv2.rectangle(full_vis, (x1, y1), (x2, y2), (0, 255, 255), 2)
+    cv2.putText(
+        full_vis,
+        "Scan Area 2cm x 5cm",
+        (x1, max(25, y1 - 10)),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.65,
+        (0, 255, 255),
+        2,
+    )
+
+    roi_vis = roi.copy()
+    contours, _ = cv2.findContours(spot_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    for cnt in contours:
+        (cx, cy), radius = cv2.minEnclosingCircle(cnt)
+        cv2.circle(roi_vis, (int(cx), int(cy)), max(3, int(radius) + 1), (0, 255, 0), 1)
+
+    # แปลง mask เป็นภาพ 3 แชนเนลเพื่อรวมเข้ากับแผงแสดงผล
+    mask_vis = cv2.cvtColor(spot_mask, cv2.COLOR_GRAY2BGR)
+
+    # ปรับความสูงของแต่ละภาพให้เท่ากันเพื่อเรียงต่อกันแนวนอน
+    target_h = 480
+
+    def resize_keep_ratio(img: np.ndarray, h: int) -> np.ndarray:
+        w = max(1, int(img.shape[1] * (h / max(1, img.shape[0]))))
+        return cv2.resize(img, (w, h))
+
+    panel_full = resize_keep_ratio(full_vis, target_h)
+    panel_mask = resize_keep_ratio(mask_vis, target_h)
+    panel_roi = resize_keep_ratio(roi_vis, target_h)
+
+    combined = np.hstack([panel_full, panel_mask, panel_roi])
+
+    # แถบสรุปผลด้านบนหน้าต่างภาพ
+    banner_h = 75
+    banner = np.zeros((banner_h, combined.shape[1], 3), dtype=np.uint8)
+    summary_line = f"Spots: {spot_count}   |   Result: {report_text}   |   Press any key to close"
+    cv2.putText(
+        banner,
+        summary_line,
+        (20, 46),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.85,
+        (255, 255, 255),
+        2,
+    )
+
+    screen_view = np.vstack([banner, combined])
+
+    # จำกัดความกว้างไม่ให้ล้นจอเกินไป
+    max_screen_w = 1400
+    if screen_view.shape[1] > max_screen_w:
+        scale = max_screen_w / screen_view.shape[1]
+        screen_view = cv2.resize(
+            screen_view,
+            (max_screen_w, int(screen_view.shape[0] * scale)),
+        )
+
+    cv2.imshow("Bacterial Spot Scan Result", screen_view)
+    cv2.waitKey(0)
+    cv2.destroyAllWindows()
+
+
+def scan_yellow_agar(
+    image_path: str,
+    crop_mode: str = "center_ratio",
+    box_px: tuple[int, int, int, int] = (100, 100, 200, 500),
+    dark_threshold: int = 85,
+    min_area_px: int = 4,
+    max_area_px: int = 5000,
+) -> dict:
+    """สแกนนับจุดสีเข้มบนวุ้นสีเหลืองและแสดงผลบนหน้าจอทันทีหลังสแกนเสร็จ"""
+    img = cv2.imread(image_path)
+    if img is None:
+        raise FileNotFoundError(f"ไม่พบไฟล์ภาพ: {image_path}")
+
+    roi, box_coords = extract_scan_box(img, mode=crop_mode, box_px=box_px)
+    if roi.size == 0:
+        raise ValueError("พื้นที่สแกนว่างเปล่า กรุณาตรวจสอบค่า crop_mode หรือ box_px")
+
+    smooth = cv2.GaussianBlur(roi, (5, 5), 0)
+
+    # ตรวจจับพื้นที่วุ้นสีเหลือง (HSV)
+    hsv = cv2.cvtColor(smooth, cv2.COLOR_BGR2HSV)
+    yellow_mask = cv2.inRange(hsv, np.array([12, 35, 35]), np.array([45, 255, 255]))
+    yellow_mask = cv2.dilate(yellow_mask, np.ones((5, 5), np.uint8), iterations=2)
+
+    if cv2.countNonZero(yellow_mask) < int(roi.shape[0] * roi.shape[1] * 0.1):
+        yellow_mask = np.ones(roi.shape[:2], dtype=np.uint8) * 255
+
+    # ตรวจจับจุดสีเข้ม
+    gray = cv2.cvtColor(smooth, cv2.COLOR_BGR2GRAY)
+    adaptive_dark = cv2.adaptiveThreshold(
+        gray,
+        255,
+        cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+        cv2.THRESH_BINARY_INV,
+        blockSize=21,
+        C=12,
+    )
+    _, hard_dark = cv2.threshold(gray, dark_threshold, 255, cv2.THRESH_BINARY_INV)
+
+    spot_mask = cv2.bitwise_and(adaptive_dark, hard_dark)
+    spot_mask = cv2.bitwise_and(spot_mask, yellow_mask)
+    spot_mask = cv2.morphologyEx(spot_mask, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8), iterations=1)
+
+    contours, _ = cv2.findContours(spot_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    valid_mask = np.zeros_like(spot_mask)
+    spot_count = 0
+
+    for cnt in contours:
+        area = cv2.contourArea(cnt)
+        if min_area_px <= area <= max_area_px:
+            spot_count += 1
+            cv2.drawContours(valid_mask, [cnt], -1, 255, -1)
+
+    report_text = report_bacteria(spot_count)
+
+    # แสดงผลบนหน้าจอทันทีหลังสแกนเสร็จ
+    display_result_on_screen(
+        full_image=img,
+        roi=roi,
+        box_coords=box_coords,
+        spot_mask=valid_mask,
+        spot_count=spot_count,
+        report_text=report_text,
+    )
+
+    return {
+        "spot_count": spot_count,
+        "report": report_text,
     }
-    body.camera-fullscreen-active {
-      overflow: hidden;
-      touch-action: none;
-    }
-    .card-soft {
-      box-shadow: 0 4px 20px -4px rgba(11, 99, 206, 0.08), 0 1px 4px rgba(15, 23, 42, 0.05);
-    }
-    .gel-frame-2x5 {
-      aspect-ratio: 2 / 5;
-    }
-  </style>
-</head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
 
-  <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-[#0b63ce] text-white flex items-center justify-center font-bold shadow-sm">
-          BS
-        </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">BactScan Pro AI</h1>
-          <p class="text-xs text-slate-500">AI-Powered TTC-Agar Gel Scanner (2cm × 5cm)</p>
-        </div>
-      </div>
-      <span id="aiStatusBadge" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold border border-amber-200">
-        AI: ปิดใช้งาน (ใช้ Pixel)
-      </span>
-    </div>
-  </header>
 
-  <!-- Main Container -->
-  <main class="max-w-3xl mx-auto px-4 py-5 space-y-5">
-
-    <!-- Menu Navigation -->
-    <section class="bg-white rounded-2xl p-3 border border-slate-200/80 card-soft space-y-1.5">
-      <button
-        type="button"
-        id="liveScanNavBtn"
-        class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0b63ce] font-semibold text-sm transition">
-        <span class="flex items-center gap-3">
-          <span class="w-8 h-8 rounded-lg bg-[#0b63ce] text-white flex items-center justify-center">📷</span>
-          <span>ถ่ายรูปสแกนสด (Live)</span>
-        </span>
-        <span class="text-xs bg-[#0b63ce] text-white px-2.5 py-0.5 rounded-full">2cm×5cm AI</span>
-      </button>
-
-      <button
-        type="button"
-        data-tab-btn="batch"
-        class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl hover:bg-slate-100 text-slate-700 font-medium text-sm transition">
-        <span class="flex items-center gap-3">
-          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">🗂️</span>
-          <span>อัปโหลดหลายไฟล์ (Batch)</span>
-        </span>
-        <span class="text-xs text-slate-400">วิเคราะห์ผ่าน AI</span>
-      </button>
-
-      <button
-        type="button"
-        data-tab-btn="history"
-        class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl hover:bg-slate-100 text-slate-700 font-medium text-sm transition">
-        <span class="flex items-center gap-3">
-          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">🕒</span>
-          <span>ประวัติการวิเคราะห์</span>
-        </span>
-        <span id="historyCountBadge" class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
-      </button>
-
-      <button
-        type="button"
-        data-tab-btn="calib"
-        class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl hover:bg-slate-100 text-slate-700 font-medium text-sm transition">
-        <span class="flex items-center gap-3">
-          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">⚙️</span>
-          <span>ตั้งค่า Gemini API Key</span>
-        </span>
-        <span class="text-xs text-emerald-600 font-medium">แนะนำใส่ Key</span>
-      </button>
-
-      <button
-        type="button"
-        data-tab-btn="guide"
-        class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl hover:bg-slate-100 text-slate-700 font-medium text-sm transition">
-        <span class="flex items-center gap-3">
-          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">📖</span>
-          <span>คู่มือสเกลอ้างอิง</span>
-        </span>
-        <span class="text-xs text-slate-400">N/D – 10⁷</span>
-      </button>
-    </section>
-
-    <!-- Tab: Live Scan Summary -->
-    <section id="tab-live" class="tab-panel bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h2 class="text-base font-bold text-slate-900">ถ่ายรูปสแกนวุ้นขนาด 2cm × 5cm</h2>
-          <p class="text-xs text-slate-500 mt-0.5">ใช้ Gemini Vision AI ช่วยจำแนกจุดแบคทีเรียแม่นยำ ทนทานต่อแสงสะท้อนและเงา</p>
-        </div>
-        <button
-          type="button"
-          id="openCamQuickBtn"
-          class="shrink-0 px-4 py-2.5 rounded-xl bg-[#0b63ce] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
-          เปิดกล้อง 2cm×5cm
-        </button>
-      </div>
-
-      <div id="lastResultCard" class="hidden rounded-2xl border border-blue-100 bg-blue-50/40 p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-[#0b63ce]">ผลการสแกนล่าสุด (2cm × 5cm)</span>
-          <button type="button" id="reopenLastResultBtn" class="text-xs font-semibold text-[#0b63ce] underline">
-            ดูหน้าต่างผลลัพธ์
-          </button>
-        </div>
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="bg-white rounded-xl p-2.5 border border-slate-200/70">
-            <div class="text-[11px] text-slate-500">ระดับเชื้อ</div>
-            <div id="lastCardClass" class="text-base font-bold text-[#0b63ce] mt-0.5">-</div>
-          </div>
-          <div class="bg-white rounded-xl p-2.5 border border-slate-200/70">
-            <div class="text-[11px] text-slate-500">จุดสีเข้มบนวุ้น</div>
-            <div id="lastCardDots" class="text-base font-bold text-slate-800 mt-0.5">0</div>
-          </div>
-          <div class="bg-white rounded-xl p-2.5 border border-slate-200/70">
-            <div class="text-[11px] text-slate-500">ประมวลผลด้วย</div>
-            <div id="lastCardEngine" class="text-xs font-bold text-slate-800 mt-0.5">-</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab: Batch Upload -->
-    <section id="tab-batch" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-base font-bold text-slate-900">อัปโหลดหลายรูปพร้อมกัน (วิเคราะห์ด้วย AI)</h2>
-          <p class="text-xs text-slate-500">ระบบจะส่งภาพแผ่นวุ้น 2cm × 5cm ให้ AI วิเคราะห์ทีละภาพ</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-[#0b63ce] hover:bg-blue-700 text-white text-xs font-semibold transition">
-            เลือกรูปภาพ
-            <input type="file" id="batchFileInput" accept="image/*" multiple class="hidden" />
-          </label>
-          <button
-            type="button"
-            id="exportCsvBtn"
-            disabled
-            class="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold transition">
-            ดาวน์โหลด CSV
-          </button>
-        </div>
-      </div>
-
-      <div class="overflow-x-auto border border-slate-200 rounded-xl">
-        <table class="w-full text-left text-xs sm:text-sm">
-          <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
-            <tr>
-              <th class="py-2.5 px-3">วุ้น 2×5cm</th>
-              <th class="py-2.5 px-3">ไฟล์</th>
-              <th class="py-2.5 px-3">ผลประเมิน</th>
-              <th class="py-2.5 px-3 text-right">จำนวนจุด</th>
-              <th class="py-2.5 px-3 text-right">เครื่องมือ</th>
-            </tr>
-          </thead>
-          <tbody id="batchTableBody" class="divide-y divide-slate-100">
-            <tr>
-              <td colspan="5" class="py-6 text-center text-slate-400">ยังไม่มีไฟล์ที่ประมวลผล</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Tab: History -->
-    <section id="tab-history" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-slate-900">ประวัติการวิเคราะห์</h2>
-        <button type="button" id="clearHistoryBtn" class="text-xs text-rose-600 hover:underline font-medium">
-          ล้างประวัติ
-        </button>
-      </div>
-      <div id="historyList" class="space-y-2.5 text-sm">
-        <p class="text-slate-400 text-center py-6">ยังไม่มีประวัติการสแกน</p>
-      </div>
-    </section>
-
-    <!-- Tab: Settings / Gemini API Key -->
-    <section id="tab-calib" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
-      <h2 class="text-base font-bold text-slate-900">การตั้งค่า AI (Google Gemini API Key)</h2>
-      <div class="space-y-3">
-        <div>
-          <label for="apiKeyInput" class="block text-xs font-medium text-slate-700 mb-1">
-            Gemini API Key (สำหรับเรียกใช้ AI ช่วยวิเคราะห์)
-          </label>
-          <div class="flex gap-2">
-            <input
-              id="apiKeyInput"
-              type="password"
-              placeholder="วางรหัส AI Studio API Key ที่นี่ (AIZA...)"
-              class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0b63ce]" />
-            <button
-              type="button"
-              id="saveApiKeyBtn"
-              class="px-4 py-2 rounded-xl bg-[#0b63ce] hover:bg-blue-700 text-white text-xs font-semibold transition">
-              บันทึก Key
-            </button>
-          </div>
-          <p class="text-xs text-slate-500 mt-1.5">
-            รับ API Key ฟรีได้ที่ <a href="https://aistudio.google.com/" target="_blank" class="text-[#0b63ce] underline">Google AI Studio</a> (รหัสจะถูกบันทึกไว้ใน Browser ของคุณเท่านั้น)
-          </p>
-        </div>
-        <hr class="border-slate-100 my-2" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-          <div>
-            <label class="block text-slate-600 mb-1">Pixel Fallback Sensitivity (<span id="sensLabel">26</span>)</label>
-            <input id="sensInput" type="range" min="10" max="75" value="26" class="w-full accent-[#0b63ce]" />
-          </div>
-          <div>
-            <label class="block text-slate-600 mb-1">ขนาดกรอบกล้องสด (% ความสูงภาพ: <span id="frameScaleLabel">56</span>%)</label>
-            <input id="frameScaleInput" type="range" min="30" max="80" value="56" class="w-full accent-[#0b63ce]" />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab: Scale Guide -->
-    <section id="tab-guide" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-3">
-      <h2 class="text-base font-bold text-slate-900">ตารางสเกลอ้างอิงจำนวนจุดในวุ้น (2cm × 5cm)</h2>
-      <div class="overflow-x-auto border border-slate-200 rounded-xl">
-        <table class="w-full text-left text-xs sm:text-sm">
-          <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
-            <tr>
-              <th class="py-2 px-3">จำนวนจุดในวุ้น</th>
-              <th class="py-2 px-3">ระดับที่แสดงผล</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            <tr><td class="py-2 px-3">0 จุด</td><td class="py-2 px-3 font-bold text-slate-700">N/D</td></tr>
-            <tr><td class="py-2 px-3">น้อยกว่า 12 จุด (1–11 จุด)</td><td class="py-2 px-3 font-bold text-[#0b63ce]">&lt;10^3</td></tr>
-            <tr><td class="py-2 px-3">12 จุด</td><td class="py-2 px-3 font-bold text-[#0b63ce]">10^3</td></tr>
-            <tr><td class="py-2 px-3">น้อยกว่า 47 จุด (13–46 จุด)</td><td class="py-2 px-3 font-bold text-[#0b63ce]">&lt;10^4</td></tr>
-            <tr><td class="py-2 px-3">47 จุด</td><td class="py-2 px-3 font-bold text-[#0b63ce]">10^4</td></tr>
-            <tr><td class="py-2 px-3">น้อยกว่า 235 จุด (48–234 จุด)</td><td class="py-2 px-3 font-bold text-[#0b63ce]">&lt;10^5</td></tr>
-            <tr><td class="py-2 px-3">235–245 จุด</td><td class="py-2 px-3 font-bold text-[#0b63ce]">10^5</td></tr>
-            <tr><td class="py-2 px-3">น้อยกว่า 530 จุด (246–529 จุด)</td><td class="py-2 px-3 font-bold text-[#0b63ce]">&lt;10^6</td></tr>
-            <tr><td class="py-2 px-3">530–570 จุด</td><td class="py-2 px-3 font-bold text-[#0b63ce]">10^6</td></tr>
-            <tr><td class="py-2 px-3">น้อยกว่า 1200 จุด (571–1199 จุด)</td><td class="py-2 px-3 font-bold text-[#0b63ce]">&lt;10^7</td></tr>
-            <tr><td class="py-2 px-3">1200–1500 จุด</td><td class="py-2 px-3 font-bold text-[#0b63ce]">10^7</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- FULL-SCREEN LIVE CAMERA OVERLAY -->
-  <div id="fullscreenCameraModal" class="fixed inset-0 z-50 hidden bg-black flex flex-col justify-between select-none">
-    <div class="flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/80 to-transparent text-white z-10">
-      <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
-        <span class="text-sm font-semibold">สแกนวุ้นกรอบ 2cm × 5cm</span>
-      </div>
-      <button
-        type="button"
-        id="closeFullscreenCameraBtn"
-        class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-medium backdrop-blur-sm transition">
-        ✕ ปิดกล้อง
-      </button>
-    </div>
-
-    <div class="relative flex-1 w-full h-full overflow-hidden flex items-center justify-center bg-black">
-      <video id="fullscreenVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
-
-      <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6">
-        <div
-          id="liveScan2x5Box"
-          class="gel-frame-2x5 h-[56vh] max-h-[68vh] border-2 border-amber-300 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] flex flex-col justify-between items-center py-2 px-1.5">
-          <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-bold">
-            2cm × 5cm
-          </span>
-          <span class="px-2 py-0.5 rounded bg-black/80 text-amber-200 text-[10px] font-medium text-center">
-            วางวุ้นสีเหลืองในกรอบนี้
-          </span>
-        </div>
-      </div>
-    </div>
-
-    <div class="px-6 py-6 bg-gradient-to-t from-black/90 to-transparent flex items-center justify-center z-10">
-      <button
-        type="button"
-        id="captureFullscreenBtn"
-        class="w-20 h-20 rounded-full border-4 border-white bg-[#0b63ce] hover:bg-blue-600 active:scale-95 text-white font-bold text-sm shadow-2xl flex items-center justify-center transition">
-        แสกน
-      </button>
-    </div>
-  </div>
-
-  <!-- INSTANT RESULT OVERLAY MODAL -->
-  <div id="resultOverlayModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-slate-200 my-auto">
-      <div class="px-5 py-4 bg-[#0b63ce] text-white flex items-center justify-between">
-        <div>
-          <div class="text-xs text-blue-100">ผลการวิเคราะห์ปริมาณเชื้อแบคทีเรีย</div>
-          <div id="modalSourceLabel" class="text-base font-bold">TTC-Agar Gel Scan (2cm×5cm)</div>
-        </div>
-        <button
-          type="button"
-          id="closeResultModalBtn"
-          class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-sm font-bold transition">
-          ✕
-        </button>
-      </div>
-
-      <div class="p-5 space-y-4">
-        <div class="rounded-2xl bg-blue-50 border border-blue-100 p-4 text-center">
-          <div class="text-xs font-medium text-slate-500">ระดับปริมาณเชื้อที่ประเมินได้</div>
-          <div id="modalResultClass" class="text-3xl font-extrabold text-[#0b63ce] mt-1">N/D</div>
-          <div id="modalModeSub" class="text-xs text-slate-500 mt-0.5">per ml • 2cm × 5cm</div>
-        </div>
-
-        <!-- Displays Scanned Gel Image -->
-        <div class="rounded-2xl border border-slate-200 bg-slate-900 py-3 px-4 flex flex-col items-center justify-center gap-1.5 relative">
-          <div id="loadingOverlay" class="hidden absolute inset-0 bg-slate-900/90 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center gap-2 z-10 text-white">
-            <span class="w-7 h-7 border-3 border-white border-t-transparent rounded-full animate-spin"></span>
-            <span class="text-xs font-medium">AI กำลังวิเคราะห์วุ้น...</span>
-          </div>
-
-          <span class="text-[11px] font-medium text-amber-300">ผลวุ้นที่แสกน (2cm × 5cm)</span>
-          <div class="gel-frame-2x5 h-56 rounded-xl overflow-hidden border-2 border-amber-300/80 bg-slate-800 flex items-center justify-center">
-            <canvas id="resultAnnotatedCanvas" class="w-full h-full object-fill block"></canvas>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-            <div class="text-[11px] text-slate-500">จุดแบคทีเรีย</div>
-            <div id="modalDotsCount" class="text-sm font-bold text-[#0b63ce] mt-0.5">0 จุด</div>
-          </div>
-          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-            <div class="text-[11px] text-slate-500">เครื่องมือที่ใช้</div>
-            <div id="modalEngine" class="text-xs font-bold text-slate-900 mt-1">Pixel</div>
-          </div>
-          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-            <div class="text-[11px] text-slate-500">เกณฑ์อ้างอิง</div>
-            <div id="modalRefHint" class="text-xs font-bold text-slate-700 mt-1">0 จุด</div>
-          </div>
-        </div>
-
-        <div>
-          <label for="sampleNoteInput" class="block text-xs font-medium text-slate-600 mb-1">
-            หมายเหตุ / จุดเก็บตัวอย่าง (ไม่บังคับ)
-          </label>
-          <input
-            id="sampleNoteInput"
-            type="text"
-            placeholder="เช่น WTP#5 / TCC#1 / กะเช้า"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0b63ce]" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <button
-            type="button"
-            id="scanAgainBtn"
-            class="py-2.5 px-4 rounded-xl bg-[#0b63ce] hover:bg-blue-700 text-white text-sm font-semibold transition">
-            📷 แสกนอีกครั้ง
-          </button>
-          <button
-            type="button"
-            id="saveAndCloseResultBtn"
-            class="py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
-            บันทึกและปิด
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    (() => {
-      const GEL_ASPECT_RATIO = 2 / 5;
-      let sensitivity = 26;
-      let minSpotArea = 1;
-      let frameHeightPct = 56;
-      let userApiKey = localStorage.getItem("bactscan_gemini_key") || "";
-
-      let scanHistory = [];
-      let batchResults = [];
-      let latestScanRecord = null;
-      let fsStream = null;
-
-      // --- DOM Elements ---
-      const liveScanNavBtn = document.getElementById("liveScanNavBtn");
-      const openCamQuickBtn = document.getElementById("openCamQuickBtn");
-      const modal = document.getElementById("fullscreenCameraModal");
-      const fsVideo = document.getElementById("fullscreenVideo");
-      const liveScan2x5Box = document.getElementById("liveScan2x5Box");
-      const captureBtn = document.getElementById("captureFullscreenBtn");
-      const closeBtn = document.getElementById("closeFullscreenCameraBtn");
-
-      const resultModal = document.getElementById("resultOverlayModal");
-      const closeResultModalBtn = document.getElementById("closeResultModalBtn");
-      const scanAgainBtn = document.getElementById("scanAgainBtn");
-      const saveAndCloseResultBtn = document.getElementById("saveAndCloseResultBtn");
-      const modalSourceLabel = document.getElementById("modalSourceLabel");
-      const modalModeSub = document.getElementById("modalModeSub");
-      const modalResultClass = document.getElementById("modalResultClass");
-      const modalDotsCount = document.getElementById("modalDotsCount");
-      const modalEngine = document.getElementById("modalEngine");
-      const modalRefHint = document.getElementById("modalRefHint");
-      const resultAnnotatedCanvas = document.getElementById("resultAnnotatedCanvas");
-      const sampleNoteInput = document.getElementById("sampleNoteInput");
-      const loadingOverlay = document.getElementById("loadingOverlay");
-
-      const lastResultCard = document.getElementById("lastResultCard");
-      const lastCardClass = document.getElementById("lastCardClass");
-      const lastCardDots = document.getElementById("lastCardDots");
-      const lastCardEngine = document.getElementById("lastCardEngine");
-      const reopenLastResultBtn = document.getElementById("reopenLastResultBtn");
-
-      const batchFileInput = document.getElementById("batchFileInput");
-      const batchTableBody = document.getElementById("batchTableBody");
-      const exportCsvBtn = document.getElementById("exportCsvBtn");
-      const historyList = document.getElementById("historyList");
-      const historyCountBadge = document.getElementById("historyCountBadge");
-      const clearHistoryBtn = document.getElementById("clearHistoryBtn");
-
-      const apiKeyInput = document.getElementById("apiKeyInput");
-      const saveApiKeyBtn = document.getElementById("saveApiKeyBtn");
-      const aiStatusBadge = document.getElementById("aiStatusBadge");
-      const sensInput = document.getElementById("sensInput");
-      const frameScaleInput = document.getElementById("frameScaleInput");
-
-      // Initialize API Key UI Status
-      if (userApiKey) {
-        apiKeyInput.value = userApiKey;
-        updateAiBadge(true);
-      }
-
-      function updateAiBadge(active) {
-        if (active) {
-          aiStatusBadge.className = "px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200";
-          aiStatusBadge.textContent = "AI: เปิดใช้งาน (Gemini 1.5)";
-        } else {
-          aiStatusBadge.className = "px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold border border-amber-200";
-          aiStatusBadge.textContent = "AI: ปิดใช้งาน (ใช้ Pixel)";
-        }
-      }
-
-      saveApiKeyBtn.addEventListener("click", () => {
-        const val = apiKeyInput.value.trim();
-        userApiKey = val;
-        localStorage.setItem("bactscan_gemini_key", val);
-        updateAiBadge(!!val);
-        alert(val ? "บันทึก Gemini API Key เรียบร้อยแล้ว!" : "ลบ Gemini API Key เรียบร้อยแล้ว");
-      });
-
-      // --- Tab Navigation ---
-      document.querySelectorAll("[data-tab-btn]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const target = btn.getAttribute("data-tab-btn");
-          document.querySelectorAll(".tab-panel").forEach((panel) => {
-            panel.classList.toggle("hidden", panel.id !== `tab-${target}`);
-          });
-        });
-      });
-
-      sensInput.addEventListener("input", () => {
-        sensitivity = Number(sensInput.value);
-        document.getElementById("sensLabel").textContent = sensitivity;
-      });
-
-      frameScaleInput.addEventListener("input", () => {
-        frameHeightPct = Number(frameScaleInput.value);
-        document.getElementById("frameScaleLabel").textContent = frameHeightPct;
-        liveScan2x5Box.style.height = `${frameHeightPct}vh`;
-      });
-
-      // --- Crop Exact 2cm * 5cm Region ---
-      function cropTo2x5GelCanvas(sourceCanvas, heightFraction = 0.56) {
-        const srcW = sourceCanvas.width;
-        const srcH = sourceCanvas.height;
-
-        let cropH = Math.round(srcH * heightFraction);
-        let cropW = Math.round(cropH * GEL_ASPECT_RATIO);
-
-        if (cropW > srcW * 0.9) {
-          cropW = Math.round(srcW * 0.9);
-          cropH = Math.round(cropW / GEL_ASPECT_RATIO);
-        }
-
-        cropW = Math.max(40, cropW);
-        cropH = Math.max(100, cropH);
-
-        const cropX = Math.max(0, Math.round((srcW - cropW) / 2));
-        const cropY = Math.max(0, Math.round((srcH - cropH) / 2));
-
-        const outW = 240;
-        const outH = 600;
-        const gelCanvas = document.createElement("canvas");
-        gelCanvas.width = outW;
-        gelCanvas.height = outH;
-        gelCanvas.getContext("2d").drawImage(
-          sourceCanvas,
-          cropX, cropY, cropW, cropH,
-          0, 0, outW, outH
-        );
-
-        return gelCanvas;
-      }
-
-      function classifyByExactDotScale(dotCount) {
-        if (dotCount <= 0) return { label: "N/D", hint: "0 จุด" };
-        if (dotCount < 12) return { label: "<10^3", hint: "<12 จุด" };
-        if (dotCount === 12) return { label: "10^3", hint: "12 จุด" };
-        if (dotCount < 47) return { label: "<10^4", hint: "<47 จุด" };
-        if (dotCount === 47) return { label: "10^4", hint: "47 จุด" };
-        if (dotCount < 235) return { label: "<10^5", hint: "<235 จุด" };
-        if (dotCount <= 245) return { label: "10^5", hint: "235–245 จุด" };
-        if (dotCount < 530) return { label: "<10^6", hint: "<530 จุด" };
-        if (dotCount <= 570) return { label: "10^6", hint: "530–570 จุด" };
-        if (dotCount < 1200) return { label: "<10^7", hint: "<1200 จุด" };
-        return { label: "10^7", hint: "1200–1500 จุด" };
-      }
-
-      // --- Fallback Pixel Computer Vision ---
-      function analyzePixelFallback(gelCanvas) {
-        const w = gelCanvas.width;
-        const h = gelCanvas.height;
-        const ctx = gelCanvas.getContext("2d");
-        const imgData = ctx.getImageData(0, 0, w, h);
-        const data = imgData.data;
-        const totalPixels = w * h;
-
-        const yellowLumaList = [];
-        for (let i = 0; i < totalPixels; i += 4) {
-          const r = data[i], g = data[i+1], b = data[i+2];
-          if (r > 100 && g > 80) yellowLumaList.push(0.299 * r + 0.587 * g + 0.114 * b);
-        }
-        yellowLumaList.sort((a, b) => a - b);
-        const refLuma = yellowLumaList[Math.floor(yellowLumaList.length * 0.6)] || 170;
-
-        const mask = new Uint8Array(totalPixels);
-        for (let i = 0; i < totalPixels; i++) {
-          const idx = i * 4;
-          const luma = 0.299 * data[idx] + 0.587 * data[idx+1] + 0.114 * data[idx+2];
-          if ((refLuma - luma) >= sensitivity) mask[i] = 1;
-        }
-
-        const visited = new Uint8Array(totalPixels);
-        const boxes = [];
-        let dotCount = 0;
-
-        for (let start = 0; start < totalPixels; start++) {
-          if (mask[start] === 1 && visited[start] === 0) {
-            const queue = [start];
-            visited[start] = 1;
-            let area = 0;
-            let minX = w, maxX = 0, minY = h, maxY = 0;
-
-            while (queue.length > 0) {
-              const curr = queue.pop();
-              area++;
-              const cx = curr % w, cy = Math.floor(curr / w);
-              if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
-              if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
-
-              const neighbors = [curr-1, curr+1, curr-w, curr+w];
-              for (const n of neighbors) {
-                if (n >= 0 && n < totalPixels && mask[n] === 1 && visited[n] === 0) {
-                  visited[n] = 1; queue.push(n);
-                }
-              }
-            }
-            if (area >= minSpotArea) {
-              dotCount++;
-              boxes.push({ minX, minY, maxX, maxY });
-            }
-          }
-        }
-
-        const classified = classifyByExactDotScale(dotCount);
-        const outCanvas = document.createElement("canvas");
-        outCanvas.width = w; outCanvas.height = h;
-        const outCtx = outCanvas.getContext("2d");
-        outCtx.drawImage(gelCanvas, 0, 0);
-        outCtx.strokeStyle = "#22c55e"; outCtx.lineWidth = 2;
-        for (const b of boxes.slice(0, 2000)) {
-          outCtx.strokeRect(b.minX, b.minY, Math.max(3, b.maxX - b.minX), Math.max(3, b.maxY - b.minY));
-        }
-
-        return {
-          concentrationClass: classified.label,
-          refHint: classified.hint,
-          dotCount,
-          engine: "Pixel Fallback",
-          annotatedCanvas: outCanvas
-        };
-      }
-
-      // --- Gemini 1.5 Flash Vision AI Calling ---
-      async function analyzeWithGeminiAI(gelCanvas) {
-        if (!userApiKey) return null;
-
-        const base64Img = gelCanvas.toDataURL("image/jpeg", 0.9).split(",")[1];
-        const promptText = `Analyze this cropped TTC-Agar gel strip (2cm x 5cm). 
-Count all distinct dark/red/brown bacteria colony spots strictly on the yellow gel.
-Map the total count to one of these exact categories:
-- 0 dots -> "N/D"
-- 1..11 dots -> "<10^3"
-- 12 dots -> "10^3"
-- 13..46 dots -> "<10^4"
-- 47 dots -> "10^4"
-- 48..234 dots -> "<10^5"
-- 235..245 dots -> "10^5"
-- 246..529 dots -> "<10^6"
-- 530..570 dots -> "10^6"
-- 571..1199 dots -> "<10^7"
-- 1200+ dots -> "10^7"
-
-Respond STRICTLY in JSON format without markdown codeblocks:
-{"dotCount": number, "concentrationClass": "string"}`;
-
-        try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${userApiKey}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: promptText },
-                  { inline_data: { mime_type: "image/jpeg", data: base64Img } }
-                ]
-              }],
-              generationConfig: { response_mime_type: "application/json" }
-            })
-          });
-
-          const data = await res.json();
-          const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!jsonText) return null;
-
-          const parsed = JSON.parse(jsonText);
-          const classified = classifyByExactDotScale(parsed.dotCount || 0);
-
-          return {
-            concentrationClass: parsed.concentrationClass || classified.label,
-            refHint: classified.hint,
-            dotCount: parsed.dotCount || 0,
-            engine: "Gemini AI",
-            annotatedCanvas: gelCanvas
-          };
-        } catch (err) {
-          console.error("Gemini AI API Error:", err);
-          return null;
-        }
-      }
-
-      // --- Combined Processing Router ---
-      async function processGelImage(gelCanvas) {
-        if (userApiKey) {
-          loadingOverlay.classList.remove("hidden");
-          const aiResult = await analyzeWithGeminiAI(gelCanvas);
-          loadingOverlay.classList.add("hidden");
-          if (aiResult) return aiResult;
-        }
-        return analyzePixelFallback(gelCanvas);
-      }
-
-      // --- Camera & UI Handlers ---
-      async function openFullscreenCamera() {
-        resultModal.classList.add("hidden");
-        liveScan2x5Box.style.height = `${frameHeightPct}vh`;
-        try {
-          fsStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: false
-          });
-          fsVideo.srcObject = fsStream;
-          await fsVideo.play();
-          modal.classList.remove("hidden");
-          document.body.classList.add("camera-fullscreen-active");
-        } catch (err) {
-          alert("ไม่สามารถเปิดกล้องได้ กรุณาตรวจสอบสิทธิ์การใช้กล้อง");
-        }
-      }
-
-      function closeFullscreenCamera() {
-        if (fsStream) {
-          fsStream.getTracks().forEach((t) => t.stop());
-          fsStream = null;
-        }
-        fsVideo.srcObject = null;
-        modal.classList.add("hidden");
-        document.body.classList.remove("camera-fullscreen-active");
-      }
-
-      async function captureAndShowResult() {
-        if (!fsVideo.videoWidth || !fsVideo.videoHeight) return;
-
-        const snapCanvas = document.createElement("canvas");
-        snapCanvas.width = fsVideo.videoWidth;
-        snapCanvas.height = fsVideo.videoHeight;
-        snapCanvas.getContext("2d").drawImage(fsVideo, 0, 0, snapCanvas.width, snapCanvas.height);
-
-        closeFullscreenCamera();
-
-        const gel2x5Canvas = cropTo2x5GelCanvas(snapCanvas, frameHeightPct / 100);
-        
-        // Show result modal and run analysis
-        resultModal.classList.remove("hidden");
-        const analysis = await processGelImage(gel2x5Canvas);
-        
-        const nowText = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        latestScanRecord = {
-          id: Date.now(),
-          time: nowText,
-          sourceTitle: "TTC-Agar Gel Scan (2cm×5cm)",
-          modeLabel: `2cm × 5cm • ${analysis.engine}`,
-          concentrationClass: analysis.concentrationClass,
-          dotCount: analysis.dotCount,
-          engine: analysis.engine,
-          refHint: analysis.refHint,
-          note: ""
-        };
-
-        renderResultModal(analysis, latestScanRecord);
-        updateLastResultCard(latestScanRecord);
-      }
-
-      function renderResultModal(analysis, record) {
-        modalSourceLabel.textContent = record.sourceTitle;
-        modalModeSub.textContent = `per ml • ${record.modeLabel}`;
-        modalResultClass.textContent = record.concentrationClass;
-        modalDotsCount.textContent = `${record.dotCount} จุด`;
-        modalEngine.textContent = record.engine;
-        modalRefHint.textContent = record.refHint;
-        sampleNoteInput.value = record.note || "";
-
-        const rCtx = resultAnnotatedCanvas.getContext("2d");
-        resultAnnotatedCanvas.width = analysis.annotatedCanvas.width;
-        resultAnnotatedCanvas.height = analysis.annotatedCanvas.height;
-        rCtx.clearRect(0, 0, resultAnnotatedCanvas.width, resultAnnotatedCanvas.height);
-        rCtx.drawImage(analysis.annotatedCanvas, 0, 0);
-      }
-
-      function updateLastResultCard(record) {
-        lastResultCard.classList.remove("hidden");
-        lastCardClass.textContent = record.concentrationClass;
-        lastCardDots.textContent = `${record.dotCount} จุด`;
-        lastCardEngine.textContent = record.engine;
-      }
-
-      function saveLatestToHistory() {
-        if (!latestScanRecord) return;
-        latestScanRecord.note = sampleNoteInput.value.trim();
-        scanHistory.unshift({ ...latestScanRecord });
-        renderHistory();
-      }
-
-      function renderHistory() {
-        historyCountBadge.textContent = String(scanHistory.length);
-        if (scanHistory.length === 0) {
-          historyList.innerHTML = `<p class="text-slate-400 text-center py-6">ยังไม่มีประวัติการสแกน</p>`;
-          return;
-        }
-        historyList.innerHTML = scanHistory.map((item) => `
-          <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
-            <div>
-              <div class="font-bold text-[#0b63ce]">${item.concentrationClass} <span class="text-xs font-normal text-slate-500">per ml</span></div>
-              <div class="text-xs text-slate-500">เวลา ${item.time} • จุด: ${item.dotCount} • Engine: ${item.engine}</div>
-              ${item.note ? `<div class="text-xs text-slate-700 mt-0.5">หมายเหตุ: ${item.note}</div>` : ""}
-            </div>
-          </div>
-        `).join("");
-      }
-
-      // --- Batch File Processing ---
-      batchFileInput.addEventListener("change", async (e) => {
-        const files = Array.from(e.target.files || []);
-        if (files.length === 0) return;
-
-        batchResults = [];
-        batchTableBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-[#0b63ce]">กำลังวิเคราะห์ไฟล์ด้วย ${userApiKey ? 'Gemini AI' : 'Pixel Fallback'}...</td></tr>`;
-
-        for (const file of files) {
-          const img = await loadImageFromFile(file);
-          const fullCanvas = document.createElement("canvas");
-          fullCanvas.width = img.width; fullCanvas.height = img.height;
-          fullCanvas.getContext("2d").drawImage(img, 0, 0);
-
-          const gel2x5Canvas = cropTo2x5GelCanvas(fullCanvas, 0.72);
-          const res = await processGelImage(gel2x5Canvas);
-          const thumbUrl = res.annotatedCanvas.toDataURL("image/jpeg", 0.85);
-
-          batchResults.push({
-            fileName: file.name,
-            concentrationClass: res.concentrationClass,
-            dotCount: res.dotCount,
-            engine: res.engine,
-            refHint: res.refHint,
-            thumbUrl,
-            analysis: res
-          });
-        }
-
-        renderBatchTable();
-        exportCsvBtn.disabled = batchResults.length === 0;
-      });
-
-      function loadImageFromFile(file) {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            const img = new Image();
-            img.onload = () => resolve(img);
-            img.onerror = reject;
-            img.src = reader.result;
-          };
-          reader.readAsDataURL(file);
-        });
-      }
-
-      function renderBatchTable() {
-        batchTableBody.innerHTML = batchResults.map((row, idx) => `
-          <tr class="cursor-pointer hover:bg-blue-50/40" data-batch-idx="${idx}">
-            <td class="py-2 px-3">
-              <img src="${row.thumbUrl}" alt="${row.fileName}" class="gel-frame-2x5 w-8 h-20 object-fill rounded border border-amber-300 bg-slate-100" />
-            </td>
-            <td class="py-2.5 px-3 font-medium text-slate-800 truncate max-w-[140px]">${row.fileName}</td>
-            <td class="py-2.5 px-3 font-bold text-[#0b63ce]">${row.concentrationClass}</td>
-            <td class="py-2.5 px-3 text-right">${row.dotCount}</td>
-            <td class="py-2.5 px-3 text-right text-xs">${row.engine}</td>
-          </tr>
-        `).join("");
-
-        batchTableBody.querySelectorAll("[data-batch-idx]").forEach((tr) => {
-          tr.addEventListener("click", () => {
-            const idx = Number(tr.getAttribute("data-batch-idx"));
-            const item = batchResults[idx];
-            if (!item) return;
-            const nowText = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-            latestScanRecord = {
-              id: Date.now(),
-              time: nowText,
-              sourceTitle: item.fileName,
-              modeLabel: `2cm × 5cm • ${item.engine}`,
-              concentrationClass: item.concentrationClass,
-              dotCount: item.dotCount,
-              engine: item.engine,
-              refHint: item.refHint,
-              note: ""
-            };
-            renderResultModal(item.analysis, latestScanRecord);
-            resultModal.classList.remove("hidden");
-          });
-        });
-      }
-
-      exportCsvBtn.addEventListener("click", () => {
-        if (batchResults.length === 0) return;
-        const header = "File Name,Estimated Concentration (per ml),Detected Dots,Engine\n";
-        const rows = batchResults.map((r) =>
-          `"${r.fileName.replace(/"/g, '""')}","${r.concentrationClass}",${r.dotCount},"${r.engine}"`
-        ).join("\n");
-        const blob = new Blob(["\uFEFF" + header + rows], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `ttc-agar-ai-scan-${Date.now()}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
-      });
-
-      // --- Bindings ---
-      liveScanNavBtn.addEventListener("click", openFullscreenCamera);
-      openCamQuickBtn.addEventListener("click", openFullscreenCamera);
-      closeBtn.addEventListener("click", closeFullscreenCamera);
-      captureBtn.addEventListener("click", captureAndShowResult);
-
-      scanAgainBtn.addEventListener("click", () => { saveLatestToHistory(); openFullscreenCamera(); });
-      saveAndCloseResultBtn.addEventListener("click", () => { saveLatestToHistory(); resultModal.classList.add("hidden"); });
-      closeResultModalBtn.addEventListener("click", () => { resultModal.classList.add("hidden"); });
-      reopenLastResultBtn.addEventListener("click", () => { if (latestScanRecord) resultModal.classList.remove("hidden"); });
-      clearHistoryBtn.addEventListener("click", () => { scanHistory = []; renderHistory(); });
-    })();
-  </script>
-</body>
-</html>
+if __name__ == "__main__":
+    scan_yellow_agar(
+        image_path="sample_agar.jpg",
+        crop_mode="center_ratio",     # เปลี่ยนเป็น "manual" เมื่อระบุพิกัดกรอบ 2cm x 5cm เอง
+        box_px=(100, 100, 200, 500),  # (x, y, กว้าง, สูง) สัดส่วน 2:5
+        dark_threshold=85,
+        min_area_px=4,
+        max_area_px=5000,
+    )
