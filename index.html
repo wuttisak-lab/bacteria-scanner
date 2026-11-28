@@ -37,7 +37,7 @@
         </div>
       </div>
       <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#0b63ce] text-xs font-semibold border border-blue-100">
-        v3.1 Gel-Only
+        v3.2 Custom Scale
       </span>
     </div>
   </header>
@@ -116,7 +116,7 @@
       <div class="flex items-start justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-slate-900">ถ่ายรูปสแกนและประมวลผลสด</h2>
-          <p class="text-xs text-slate-500 mt-0.5">วิเคราะห์เฉพาะเนื้อแผ่นวุ้น TTC-Agar ไม่นับด้ามพลาสติกสีขาวหรือขอบฉากหลัง</p>
+          <p class="text-xs text-slate-500 mt-0.5">วิเคราะห์เฉพาะเนื้อแผ่นวุ้น TTC-Agar นับทุกจุดเป็น 1 จุดเท่ากัน และจัดระดับตามเกณฑ์จำนวนจุด</p>
         </div>
         <button
           type="button"
@@ -139,7 +139,7 @@
             <div id="lastCardClass" class="text-base font-bold text-[#0b63ce] mt-0.5">-</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70">
-            <div class="text-[11px] text-slate-500">จำนวนจุด</div>
+            <div class="text-[11px] text-slate-500">จำนวนจุดในวุ้น</div>
             <div id="lastCardDots" class="text-base font-bold text-slate-800 mt-0.5">0</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70">
@@ -207,7 +207,7 @@
 
     <!-- Tab: Calibration -->
     <section id="tab-calib" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
-      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานความไวการนับจุดในวุ้นและเกณฑ์ระดับ</h2>
+      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานความไวการนับจุดในวุ้น</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
         <div>
           <label class="block text-slate-600 mb-1">ความไวจับจุดในวุ้น (Sensitivity: <span id="sensLabel">24</span>)</label>
@@ -217,43 +217,37 @@
           <label class="block text-slate-600 mb-1">ขนาดจุดขั้นต่ำ (Min Area px: <span id="areaValLabel">1</span>)</label>
           <input id="minAreaInput" type="range" min="1" max="15" value="1" class="w-full accent-[#0b63ce]" />
         </div>
-        <div>
-          <label class="block text-slate-600 mb-1">เกณฑ์จุดระดับ 10³ (Ref 10³ Dots: <span id="ref103Label">15</span>)</label>
-          <input id="ref103Input" type="range" min="3" max="40" value="15" class="w-full accent-[#0b63ce]" />
-        </div>
-        <div>
-          <label class="block text-slate-600 mb-1">เกณฑ์จุดระดับ 10⁴ (Ref 10⁴ Dots: <span id="ref104Label">55</span>)</label>
-          <input id="ref104Input" type="range" min="20" max="140" value="55" class="w-full accent-[#0b63ce]" />
-        </div>
-        <div>
-          <label class="block text-slate-600 mb-1">เกณฑ์จุดระดับ 10⁵ (Ref 10⁵ Dots: <span id="ref105Label">220</span>)</label>
-          <input id="ref105Input" type="range" min="100" max="420" value="220" class="w-full accent-[#0b63ce]" />
-        </div>
-        <div>
-          <label class="block text-slate-600 mb-1">เกณฑ์จุดระดับ 10⁶ (Ref 10⁶ Dots: <span id="ref106Label">450</span>)</label>
-          <input id="ref106Input" type="range" min="250" max="850" value="450" class="w-full accent-[#0b63ce]" />
-        </div>
       </div>
       <p class="text-xs text-slate-500">
-        ระบบจะค้นหาเฉพาะพื้นที่แผ่นวุ้นสีเหลือง/ส้ม/วุ้น TTC-Agar แล้วนับทุกจุดภายในแผ่นวุ้นเท่านั้น (เล็กหรือใหญ่ หรือสีเข้ม/จาง/สีอื่น นับเป็น 1 จุดเท่ากัน)
+        เกณฑ์จัดระดับอ้างอิงจากจำนวนจุดในเนื้อวุ้นโดยตรง (0 = N/D, &lt;12 = &lt;10^3, 12 = 10^3, &lt;47 = &lt;10^4, 47 = 10^4, &lt;235 = &lt;10^5, 235–245 = 10^5, &lt;530 = &lt;10^6, 530–570 = 10^6, &lt;1200 = &lt;10^7, 1200–1500 = 10^7)
       </p>
     </section>
 
     <!-- Tab: Scale Guide -->
     <section id="tab-guide" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-3">
-      <h2 class="text-base font-bold text-slate-900">สเกลการแสดงผลปริมาณเชื้อแบคทีเรีย</h2>
-      <div class="flex flex-wrap gap-2 text-xs font-semibold">
-        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">N/D</span>
-        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0b63ce]">&lt;10^3</span>
-        <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-[#0b63ce]">10^3</span>
-        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0b63ce]">&lt;10^4</span>
-        <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-[#0b63ce]">10^4</span>
-        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0b63ce]">&lt;10^5</span>
-        <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-[#0b63ce]">10^5</span>
-        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0b63ce]">&lt;10^6</span>
-        <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-[#0b63ce]">10^6</span>
-        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0b63ce]">&lt;10^7</span>
-        <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-[#0b63ce]">10^7</span>
+      <h2 class="text-base font-bold text-slate-900">ตารางสเกลอ้างอิงจำนวนจุดในวุ้น</h2>
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+            <tr>
+              <th class="py-2 px-3">จำนวนจุดในวุ้น</th>
+              <th class="py-2 px-3">ระดับที่แสดงผล</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr><td class="py-2 px-3">0 จุด</td><td class="py-2 px-3 font-bold text-slate-700">N/D</td></tr>
+            <tr><td class="py-2 px-3">น้อยกว่า 12 จุด (1–11 จุด)</td><td class="py-2 px-3 font-bold text-[#0b63ce]">&lt;10^3</td></tr>
+            <tr><td class="py-2 px-3">12 จุด</td><td class="py-2 px-3 font-bold text-[#0b63ce]">10^3</td></tr>
+            <tr><td class="py-2 px-3">น้อยกว่า 47 จุด (13–46 จุด)</td><td class="py-2 px-3 font-bold text-[#0b63ce]">&lt;10^4</td></tr>
+            <tr><td class="py-2 px-3">47 จุด</td><td class="py-2 px-3 font-bold text-[#0b63ce]">10^4</td></tr>
+            <tr><td class="py-2 px-3">น้อยกว่า 235 จุด (48–234 จุด)</td><td class="py-2 px-3 font-bold text-[#0b63ce]">&lt;10^5</td></tr>
+            <tr><td class="py-2 px-3">235–245 จุด</td><td class="py-2 px-3 font-bold text-[#0b63ce]">10^5</td></tr>
+            <tr><td class="py-2 px-3">น้อยกว่า 530 จุด (246–529 จุด)</td><td class="py-2 px-3 font-bold text-[#0b63ce]">&lt;10^6</td></tr>
+            <tr><td class="py-2 px-3">530–570 จุด</td><td class="py-2 px-3 font-bold text-[#0b63ce]">10^6</td></tr>
+            <tr><td class="py-2 px-3">น้อยกว่า 1200 จุด (571–1199 จุด)</td><td class="py-2 px-3 font-bold text-[#0b63ce]">&lt;10^7</td></tr>
+            <tr><td class="py-2 px-3">1200–1500 จุด</td><td class="py-2 px-3 font-bold text-[#0b63ce]">10^7</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
@@ -321,7 +315,7 @@
       <div class="p-5 space-y-4">
         <div class="rounded-2xl bg-blue-50 border border-blue-100 p-4 text-center">
           <div class="text-xs font-medium text-slate-500">ระดับปริมาณเชื้อที่ประเมินได้</div>
-          <div id="modalResultClass" class="text-3xl font-extrabold text-[#0b63ce] mt-1">10^4</div>
+          <div id="modalResultClass" class="text-3xl font-extrabold text-[#0b63ce] mt-1">N/D</div>
           <div id="modalModeSub" class="text-xs text-slate-500 mt-0.5">per ml</div>
         </div>
 
@@ -339,8 +333,8 @@
             <div id="modalRedArea" class="text-sm font-bold text-slate-900 mt-0.5">0.00%</div>
           </div>
           <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-            <div class="text-[11px] text-slate-500">เกณฑ์อ้างอิงจุด</div>
-            <div id="modalRefHint" class="text-xs font-bold text-slate-700 mt-1">-</div>
+            <div class="text-[11px] text-slate-500">เกณฑ์ที่ใช้เทียบ</div>
+            <div id="modalRefHint" class="text-xs font-bold text-slate-700 mt-1">0–1500 จุด</div>
           </div>
         </div>
 
@@ -378,13 +372,6 @@
       // --- Calibration State ---
       let sensitivity = 24;
       let minSpotArea = 1;
-      let refDots = {
-        d10_3: 15,
-        d10_4: 55,
-        d10_5: 220,
-        d10_6: 450,
-        d10_7: 750
-      };
 
       let scanHistory = [];
       let batchResults = [];
@@ -430,15 +417,6 @@
       const sensLabel = document.getElementById("sensLabel");
       const areaValLabel = document.getElementById("areaValLabel");
 
-      const ref103Input = document.getElementById("ref103Input");
-      const ref104Input = document.getElementById("ref104Input");
-      const ref105Input = document.getElementById("ref105Input");
-      const ref106Input = document.getElementById("ref106Input");
-      const ref103Label = document.getElementById("ref103Label");
-      const ref104Label = document.getElementById("ref104Label");
-      const ref105Label = document.getElementById("ref105Label");
-      const ref106Label = document.getElementById("ref106Label");
-
       // --- Tab Navigation ---
       document.querySelectorAll("[data-tab-btn]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -460,23 +438,6 @@
         areaValLabel.textContent = minSpotArea;
       });
 
-      function syncRefDots() {
-        refDots.d10_3 = Number(ref103Input.value);
-        refDots.d10_4 = Math.max(refDots.d10_3 + 10, Number(ref104Input.value));
-        refDots.d10_5 = Math.max(refDots.d10_4 + 40, Number(ref105Input.value));
-        refDots.d10_6 = Math.max(refDots.d10_5 + 80, Number(ref106Input.value));
-        refDots.d10_7 = Math.round(refDots.d10_6 * 1.6);
-
-        ref103Label.textContent = refDots.d10_3;
-        ref104Label.textContent = refDots.d10_4;
-        ref105Label.textContent = refDots.d10_5;
-        ref106Label.textContent = refDots.d10_6;
-      }
-
-      [ref103Input, ref104Input, ref105Input, ref106Input].forEach((el) => {
-        el.addEventListener("input", syncRefDots);
-      });
-
       // --- RGB -> HSV ---
       function rgbToHsv(r, g, b) {
         r /= 255; g /= 255; b /= 255;
@@ -494,7 +455,7 @@
         return { h, s, v };
       }
 
-      // --- Extract Only TTC-Agar Gel Region (ตัดด้ามพลาสติกสีขาวและพื้นหลังรอบนอก) ---
+      // --- Extract Only TTC-Agar Gel Region ---
       function extractAgarGelRegion(sourceCanvas) {
         const w = sourceCanvas.width;
         const h = sourceCanvas.height;
@@ -502,8 +463,6 @@
         const imgData = ctx.getImageData(0, 0, w, h);
         const data = imgData.data;
 
-        // หาพิกเซลที่มีโทนสีของแผ่นวุ้น TTC-Agar (เหลือง / ส้ม / น้ำตาลอ่อน / โคโลนีในวุ้น)
-        // และไม่ใช่วัสดุสีขาว/เทาจืดสนิทของด้ามพลาสติกหรือฉากหลัง
         const gelMask = new Uint8Array(w * h);
         let gelPixelCount = 0;
 
@@ -515,7 +474,6 @@
             const b = data[idx + 2];
             const { h: hue, s, v } = rgbToHsv(r, g, b);
 
-            // เนื้อวุ้น TTC-Agar มักมีสีเหลือง-ส้ม-น้ำตาล-แดง หรือมีความต่างระหว่าง R กับ B ชัดเจน
             const isAgarTone =
               (hue >= 5 && hue <= 65 && s >= 25 && v >= 55) ||
               ((r - b) >= 22 && v >= 50 && s >= 20);
@@ -527,9 +485,7 @@
           }
         }
 
-        // หากหาเนื้อวุ้นได้เพียงพอ ให้ครอบขอบเขตแผ่นวุ้น (Bounding Box) พร้อมเผื่อขอบเล็กน้อย
         if (gelPixelCount > (w * h * 0.015)) {
-          // ใช้ค่าสถิติแบบเปอร์เซ็นไทล์ (5% - 95%) เพื่อลดจุดกระเด็นนอกแผ่นวุ้น
           const xs = [];
           const ys = [];
           for (let y = 0; y < h; y++) {
@@ -548,7 +504,6 @@
           const y1 = Math.max(0, ys[Math.floor(ys.length * 0.04)] || 0);
           const y2 = Math.min(h, ys[Math.min(ys.length - 1, Math.ceil(ys.length * 0.96))] || h);
 
-          // หดขอบด้านในอีกเล็กน้อย (4%) เพื่อตัดขอบด้ามพลาสติกที่ติดอยู่ริมวุ้นออกให้สนิท
           const boxW = Math.max(20, x2 - x1);
           const boxH = Math.max(20, y2 - y1);
           const padX = Math.round(boxW * 0.04);
@@ -570,7 +525,6 @@
           return gelCanvas;
         }
 
-        // กรณีถ่ายระยะชิดแผ่นวุ้นอยู่แล้ว ให้ครอปเฉพาะส่วนกลางที่เป็นเนื้อวุ้น
         const padX = Math.round(w * 0.15);
         const padY = Math.round(h * 0.15);
         const fallbackW = Math.max(20, w - padX * 2);
@@ -586,52 +540,50 @@
         return fallbackCanvas;
       }
 
-      // --- Dot-Count Primary Classification (11 Levels) ---
-      function classifyByDotCount(dotCount, spotRatio) {
-        if (dotCount === 0 || spotRatio < 0.00001) {
+      // --- Exact Dot-Count Scale Mapping ---
+      // 0 = N/D
+      // <12 (1..11) = <10^3
+      // 12 = 10^3
+      // <47 (13..46) = <10^4
+      // 47 = 10^4
+      // <235 (48..234) = <10^5
+      // 235..245 = 10^5
+      // <530 (246..529) = <10^6
+      // 530..570 = 10^6
+      // <1200 (571..1199) = <10^7
+      // 1200..1500 (1200+) = 10^7
+      function classifyByExactDotScale(dotCount) {
+        if (dotCount <= 0) {
           return { label: "N/D", hint: "0 จุด" };
         }
-
-        const anchors = [
-          { pos: 0, dots: refDots.d10_3 },
-          { pos: 1, dots: refDots.d10_4 },
-          { pos: 2, dots: refDots.d10_5 },
-          { pos: 3, dots: refDots.d10_6 },
-          { pos: 4, dots: refDots.d10_7 }
-        ];
-
-        let scalePos = 0;
-        if (dotCount <= anchors[0].dots) {
-          scalePos = Math.max(-0.6, (dotCount / anchors[0].dots) - 1);
-        } else if (dotCount >= anchors[4].dots) {
-          scalePos = 4 + Math.min(0.6, (dotCount - anchors[4].dots) / anchors[4].dots);
-        } else {
-          for (let i = 0; i < anchors.length - 1; i++) {
-            const a = anchors[i];
-            const b = anchors[i + 1];
-            if (dotCount >= a.dots && dotCount <= b.dots) {
-              scalePos = a.pos + (dotCount - a.dots) / Math.max(1, b.dots - a.dots);
-              break;
-            }
-          }
+        if (dotCount < 12) {
+          return { label: "<10^3", hint: "<12 จุด" };
         }
-
-        let label = "10^3";
-        if (scalePos < -0.25) label = "<10^3";
-        else if (scalePos < 0.25) label = "10^3";
-        else if (scalePos < 0.75) label = "<10^4";
-        else if (scalePos < 1.25) label = "10^4";
-        else if (scalePos < 1.75) label = "<10^5";
-        else if (scalePos < 2.25) label = "10^5";
-        else if (scalePos < 2.75) label = "<10^6";
-        else if (scalePos < 3.25) label = "10^6";
-        else if (scalePos < 3.75) label = "<10^7";
-        else label = "10^7";
-
-        return {
-          label,
-          hint: `${refDots.d10_3}/${refDots.d10_4}/${refDots.d10_5}/${refDots.d10_6}`
-        };
+        if (dotCount === 12) {
+          return { label: "10^3", hint: "12 จุด" };
+        }
+        if (dotCount < 47) {
+          return { label: "<10^4", hint: "<47 จุด" };
+        }
+        if (dotCount === 47) {
+          return { label: "10^4", hint: "47 จุด" };
+        }
+        if (dotCount < 235) {
+          return { label: "<10^5", hint: "<235 จุด" };
+        }
+        if (dotCount <= 245) {
+          return { label: "10^5", hint: "235–245 จุด" };
+        }
+        if (dotCount < 530) {
+          return { label: "<10^6", hint: "<530 จุด" };
+        }
+        if (dotCount <= 570) {
+          return { label: "10^6", hint: "530–570 จุด" };
+        }
+        if (dotCount < 1200) {
+          return { label: "<10^7", hint: "<1200 จุด" };
+        }
+        return { label: "10^7", hint: "1200–1500 จุด" };
       }
 
       // --- Count All Spots Strictly Inside Agar Gel ---
@@ -643,7 +595,6 @@
         const data = imgData.data;
         const totalPixels = w * h;
 
-        // 1. คำนวณสีพื้นหลังเฉลี่ยของเนื้อวุ้น TTC-Agar
         const rList = [];
         const gList = [];
         const bList = [];
@@ -662,7 +613,6 @@
         const bgG = gList[mid] || 180;
         const bgB = bList[mid] || 100;
 
-        // 2. ตรวจจับทุกจุดที่ต่างจากเนื้อวุ้น (นับทั้งสีเข้ม สีจาง สีอื่น ไม่จำกัดเฉพาะสีแดง)
         const mask = new Uint8Array(totalPixels);
         let spotPixels = 0;
 
@@ -679,7 +629,6 @@
           }
         }
 
-        // 3. นับทุกกลุ่มจุด: เล็กหรือใหญ่ หรือสีเข้ม/จาง/สีอื่น นับเป็น "1 จุด" เสมอ
         const visited = new Uint8Array(totalPixels);
         const boxes = [];
         let dotCount = 0;
@@ -727,9 +676,8 @@
         }
 
         const spotRatio = totalPixels > 0 ? spotPixels / totalPixels : 0;
-        const classified = classifyByDotCount(dotCount, spotRatio);
+        const classified = classifyByExactDotScale(dotCount);
 
-        // 4. วาดผลลัพธ์เฉพาะเนื้อวุ้นที่ครอปมา
         const outCanvas = document.createElement("canvas");
         outCanvas.width = w;
         outCanvas.height = h;
