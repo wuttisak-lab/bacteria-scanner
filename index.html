@@ -31,7 +31,7 @@
     }
 
     .wrap {
-      max-width: 520px;
+      max-width: 640px;
       margin: 0 auto;
     }
 
@@ -92,7 +92,9 @@
     .viewfinder {
       position: relative;
       width: 100%;
-      aspect-ratio: 3 / 4;
+      height: 62svh;
+      min-height: 300px;
+      max-height: 620px;
       background: #000;
       border-radius: 14px;
       overflow: hidden;
@@ -111,7 +113,7 @@
       display: none;
     }
 
-    /* กรอบสแกนสัดส่วน 2cm x 5cm (กว้าง : สูง = 2 : 5) */
+    /* กรอบสแกนสัดส่วน 2cm x 5cm (กว้าง : สูง = 2 : 5) ปรับขนาดตามหน้าจอมือถือ */
     .scan-frame {
       position: absolute;
       left: 50%;
@@ -123,6 +125,7 @@
       box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
       border-radius: 8px;
       pointer-events: none;
+      transition: width 0.12s ease, height 0.12s ease;
     }
 
     .scan-tag {
@@ -287,7 +290,7 @@
     <div class="top-bar">
       <div>
         <h1>สแกนจุดสีเข้มบนวุ้นสีเหลือง (มือถือ)</h1>
-        <p>เล็งกรอบ 2cm × 5cm ให้ตรงจุดบนวุ้นสีเหลือง</p>
+        <p>กรอบสแกนสัดส่วน 2:5 ขยายตามหน้าจออัตโนมัติ</p>
       </div>
     </div>
 
@@ -306,7 +309,7 @@
       <video id="video" playsinline autoplay muted></video>
       <canvas id="photoView"></canvas>
       <div class="scan-frame" id="scanFrame">
-        <div class="scan-tag">2cm × 5cm</div>
+        <div class="scan-tag" id="scanTagText">2cm × 5cm (2:5)</div>
         <div class="laser"></div>
       </div>
     </div>
@@ -327,7 +330,7 @@
     <div class="crop-preview">
       <canvas id="cropCanvas" width="80" height="200"></canvas>
       <div style="font-size: 0.82rem; color: var(--muted);">
-        <div style="color: var(--text); font-weight: 700; margin-bottom: 4px;">ภาพที่สแกน (2cm × 5cm)</div>
+        <div style="color: var(--text); font-weight: 700; margin-bottom: 4px;">ภาพที่สแกน (2:5)</div>
         <div>วงกลมสีเขียว = จุดที่นับได้</div>
         <div id="scanTime" style="margin-top: 6px;">ยังไม่สแกน</div>
       </div>
@@ -352,6 +355,7 @@
     const photoView = document.getElementById("photoView");
     const viewfinder = document.getElementById("viewfinder");
     const scanFrame = document.getElementById("scanFrame");
+    const scanTagText = document.getElementById("scanTagText");
     const openCamBtn = document.getElementById("openCamBtn");
     const switchCamBtn = document.getElementById("switchCamBtn");
     const scanBtn = document.getElementById("scanBtn");
@@ -416,18 +420,32 @@
       scanFrame.classList.add("flash");
     }
 
+    // ขยาย/ปรับขนาดกรอบสแกนสัดส่วน 2:5 อัตโนมัติตามขนาดหน้าจอมือถือและพื้นที่ viewfinder
     function sizeScanFrame() {
       const vw = viewfinder.clientWidth;
       const vh = viewfinder.clientHeight;
-      // สัดส่วน 2cm x 5cm (กว้าง : สูง = 2 : 5)
-      let w = Math.round(vw * 0.28);
-      let h = Math.round(w * 2.5);
-      if (h > vh * 0.78) {
-        h = Math.round(vh * 0.78);
+      if (!vw || !vh) return;
+
+      const screenFactor = Math.min(Math.max(window.innerWidth / 390, 0.85), 1.45);
+      const maxUsableH = Math.max(80, vh - 44);
+      const maxUsableW = Math.max(32, vw - 28);
+
+      let h = Math.round(maxUsableH * Math.min(0.86, 0.76 * screenFactor));
+      let w = Math.round(h * 0.4); // กว้าง : สูง = 2 : 5 (w / h = 0.4)
+
+      if (w > maxUsableW) {
+        w = Math.round(maxUsableW);
+        h = Math.round(w * 2.5);
+      }
+
+      if (h > maxUsableH) {
+        h = Math.round(maxUsableH);
         w = Math.round(h * 0.4);
       }
+
       scanFrame.style.width = `${w}px`;
       scanFrame.style.height = `${h}px`;
+      scanTagText.textContent = `2cm × 5cm (${w}×${h})`;
     }
 
     async function startCamera() {
@@ -687,6 +705,10 @@
     });
 
     window.addEventListener("resize", sizeScanFrame);
+    window.addEventListener("orientationchange", () => setTimeout(sizeScanFrame, 120));
+    if (window.ResizeObserver) {
+      new ResizeObserver(sizeScanFrame).observe(viewfinder);
+    }
     sizeScanFrame();
   </script>
 </body>
