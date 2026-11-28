@@ -1,291 +1,834 @@
-import os
-import sys
-from typing import Tuple
-import cv2
-import numpy as np
-
-
-def report_bacteria(spot_count: int) -> str:
-    """แปลงจำนวนจุดสีเข้มเป็นรายงานผลแบคทีเรียตามเกณฑ์ที่กำหนด"""
-    if spot_count < 0:
-        raise ValueError("จำนวนจุดต้องไม่น้อยกว่า 0")
-
-    if spot_count == 0:
-        return "N/D"
-    elif spot_count < 12:
-        return "<10^3"
-    elif spot_count == 12:
-        return "10^3"
-    elif spot_count < 47:
-        return "<10^4"
-    elif spot_count == 47:
-        return "10^4"
-    elif spot_count < 235:
-        return "<10^5"
-    elif 235 <= spot_count <= 245:
-        return "10^5"
-    elif spot_count < 530:
-        return "<10^6"
-    elif 530 <= spot_count <= 570:
-        return "10^6"
-    elif spot_count < 1200:
-        return "<10^7"
-    elif 1200 <= spot_count <= 1500:
-        return "10^7"
-    else:
-        return f">10^7 ({spot_count} spots)"
-
-
-def load_image_unicode(image_path: str) -> np.ndarray:
-    """อ่านไฟล์ภาพโดยรองรับพาธภาษาไทยและช่องว่าง"""
-    if not os.path.isfile(image_path):
-        raise FileNotFoundError(f"ไม่พบไฟล์ภาพ: {image_path}")
-    data = np.fromfile(image_path, dtype=np.uint8)
-    img = cv2.imdecode(data, cv2.IMREAD_COLOR)
-    if img is None:
-        raise ValueError(f"ไม่สามารถอ่านข้อมูลรูปภาพได้: {image_path}")
-    return img
-
-
-def pick_image_file() -> str:
-    """เปิดหน้าต่างเลือกไฟล์ภาพ (ถ้าไม่มี tkinter ให้รับพาธจากคีย์บอร์ด)"""
-    try:
-        import tkinter as tk
-        from tkinter import filedialog
-
-        root = tk.Tk()
-        root.withdraw()
-        root.attributes("-topmost", True)
-        file_path = filedialog.askopenfilename(
-            title="เลือกภาพวุ้นสีเหลืองที่ต้องการสแกน",
-            filetypes=[
-                ("Image files", "*.jpg *.jpeg *.png *.bmp *.tif *.tiff"),
-                ("All files", "*.*"),
-            ],
-        )
-        root.destroy()
-        return file_path
-    except Exception:
-        return input("กรุณาพิมพ์พาธไฟล์ภาพ แล้วกด Enter: ").strip().strip('"')
-
-
-def select_roi_with_mouse(image: np.ndarray) -> Tuple[int, int, int, int]:
-    """ช่วยลากกรอบบนภาพจริงเพื่อหาพิกัด (x, y, w, h) ของช่องสแกน 2cm x 5cm"""
-    h, w = image.shape[:2]
-    max_w, max_h = 1100, 750
-    scale = min(max_w / w, max_h / h, 1.0)
-    disp = cv2.resize(image, (int(w * scale), int(h * scale)))
-
-    print("ลากเมาส์ครอบพื้นที่สแกน 2cm x 5cm แล้วกด ENTER หรือ SPACE (กด C เพื่อยกเลิก)")
-    roi_disp = cv2.selectROI("Select 2cm x 5cm Scan Box", disp, showCrosshair=True, fromCenter=False)
-    cv2.destroyAllWindows()
-
-    rx, ry, rw, rh = roi_disp
-    if rw <= 0 or rh <= 0:
-        raise RuntimeError("ไม่ได้เลือกกรอบพื้นที่สแกน")
-
-    orig_x = int(rx / scale)
-    orig_y = int(ry / scale)
-    orig_w = int(rw / scale)
-    orig_h = int(rh / scale)
-    print(f"พิกัดกรอบที่เลือก (x, y, w, h): ({orig_x}, {orig_y}, {orig_w}, {orig_h})")
-    return orig_x, orig_y, orig_w, orig_h
-
-
-def extract_scan_box(
-    image: np.ndarray,
-    mode: str = "center_ratio",
-    box_px: Tuple[int, int, int, int] = (100, 100, 200, 500),
-    width_ratio: float = 0.35,
-    height_ratio: float = 0.85,
-) -> Tuple[np.ndarray, Tuple[int, int, int, int]]:
-    """ตัดกรอบพื้นที่สแกนสัดส่วน 2cm x 5cm (กว้าง : สูง = 2 : 5)"""
-    img_h, img_w = image.shape[:2]
-
-    if mode == "manual":
-        x, y, w, h = box_px
-        x1 = max(0, min(x, img_w - 1))
-        y1 = max(0, min(y, img_h - 1))
-        x2 = max(x1 + 1, min(x + w, img_w))
-        y2 = max(y1 + 1, min(y + h, img_h))
-        return image[y1:y2, x1:x2], (x1, y1, x2, y2)
-
-    target_w = max(20, int(img_w * width_ratio))
-    target_h = int(target_w * (5.0 / 2.0))
-
-    max_h = max(50, int(img_h * height_ratio))
-    if target_h > max_h:
-        target_h = max_h
-        target_w = max(20, int(target_h * (2.0 / 5.0)))
-
-    cx, cy = img_w // 2, img_h // 2
-    x1 = max(0, cx - target_w // 2)
-    y1 = max(0, cy - target_h // 2)
-    x2 = min(img_w, x1 + target_w)
-    y2 = min(img_h, y1 + target_h)
-    return image[y1:y2, x1:x2], (x1, y1, x2, y2)
-
-
-def build_result_canvas(
-    full_image: np.ndarray,
-    roi: np.ndarray,
-    box_coords: Tuple[int, int, int, int],
-    valid_mask: np.ndarray,
-    spot_count: int,
-    report_text: str,
-) -> np.ndarray:
-    """สร้างภาพสรุปผลลัพธ์ 3 ช่องพร้อมแถบข้อความด้านบน"""
-    x1, y1, x2, y2 = box_coords
-    full_vis = full_image.copy()
-    cv2.rectangle(full_vis, (x1, y1), (x2, y2), (0, 255, 255), 2)
-
-    roi_vis = roi.copy()
-    contours, _ = cv2.findContours(valid_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    for cnt in contours:
-        (cx, cy), radius = cv2.minEnclosingCircle(cnt)
-        cv2.circle(roi_vis, (int(cx), int(cy)), max(3, int(radius) + 1), (0, 255, 0), 1)
-
-    mask_vis = cv2.cvtColor(valid_mask, cv2.COLOR_GRAY2BGR)
-    panel_h = 460
-
-    def fit_height(img: np.ndarray, h: int) -> np.ndarray:
-        w = max(1, int(img.shape[1] * (h / max(1, img.shape[0]))))
-        return cv2.resize(img, (w, h))
-
-    row = np.hstack([
-        fit_height(full_vis, panel_h),
-        fit_height(mask_vis, panel_h),
-        fit_height(roi_vis, panel_h),
-    ])
-
-    banner_h = 72
-    banner = np.zeros((banner_h, row.shape[1], 3), dtype=np.uint8)
-    status_text = f"Dark Spots: {spot_count}   |   Bacteria Result: {report_text}   |   Key: Close"
-    cv2.putText(
-        banner,
-        status_text,
-        (16, 45),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.78,
-        (255, 255, 255),
-        2,
-    )
-
-    canvas = np.vstack([banner, row])
-    max_w = 1366
-    if canvas.shape[1] > max_w:
-        scale = max_w / canvas.shape[1]
-        canvas = cv2.resize(canvas, (max_w, int(canvas.shape[0] * scale)))
-    return canvas
-
-
-def scan_image(
-    image_path: str = "",
-    crop_mode: str = "center_ratio",
-    box_px: Tuple[int, int, int, int] = (100, 100, 200, 500),
-    dark_threshold: int = 90,
-    min_area_px: int = 3,
-    max_area_px: int = 5000,
-    save_output_path: str = "scan_result.png",
-    show_window: bool = True,
-) -> dict:
-    """สแกนภาพวุ้นสีเหลือง นับจุดสีเข้ม บันทึกผล และแสดงผลบนหน้าจอ"""
-    if not image_path:
-        image_path = pick_image_file()
-        if not image_path:
-            raise RuntimeError("ยกเลิกการเลือกไฟล์ภาพ")
-
-    img = load_image_unicode(image_path)
-
-    if crop_mode == "select":
-        box_px = select_roi_with_mouse(img)
-        crop_mode = "manual"
-
-    roi, box_coords = extract_scan_box(img, mode=crop_mode, box_px=box_px)
-    smooth = cv2.GaussianBlur(roi, (5, 5), 0)
-
-    # ตรวจจับพื้นที่วุ้นสีเหลืองในระบบสี HSV
-    hsv = cv2.cvtColor(smooth, cv2.COLOR_BGR2HSV)
-    yellow_mask = cv2.inRange(hsv, np.array([10, 30, 30]), np.array([48, 255, 255]))
-    yellow_mask = cv2.dilate(yellow_mask, np.ones((5, 5), np.uint8), iterations=2)
-
-    if cv2.countNonZero(yellow_mask) < int(roi.shape[0] * roi.shape[1] * 0.08):
-        yellow_mask = np.ones(roi.shape[:2], dtype=np.uint8) * 255
-
-    # ตรวจจับจุดสีเข้มด้วย Adaptive Threshold ร่วมกับเกณฑ์ความมืดคงที่
-    gray = cv2.cvtColor(smooth, cv2.COLOR_BGR2GRAY)
-    adaptive_dark = cv2.adaptiveThreshold(
-        gray,
-        255,
-        cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
-        cv2.THRESH_BINARY_INV,
-        blockSize=21,
-        C=10,
-    )
-    _, hard_dark = cv2.threshold(gray, dark_threshold, 255, cv2.THRESH_BINARY_INV)
-
-    spot_mask = cv2.bitwise_and(adaptive_dark, hard_dark)
-    spot_mask = cv2.bitwise_and(spot_mask, yellow_mask)
-    spot_mask = cv2.morphologyEx(spot_mask, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8), iterations=1)
-
-    contours, _ = cv2.findContours(spot_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    valid_mask = np.zeros_like(spot_mask)
-    spot_count = 0
-
-    for cnt in contours:
-        area = cv2.contourArea(cnt)
-        if min_area_px <= area <= max_area_px:
-            spot_count += 1
-            cv2.drawContours(valid_mask, [cnt], -1, 255, -1)
-
-    report_text = report_bacteria(spot_count)
-    canvas = build_result_canvas(img, roi, box_coords, valid_mask, spot_count, report_text)
-
-    if save_output_path:
-        ext = os.path.splitext(save_output_path)[1] or ".png"
-        ok, encoded = cv2.imencode(ext, canvas)
-        if ok:
-            encoded.tofile(save_output_path)
-
-    print("-" * 48)
-    print(f"ไฟล์ที่สแกน     : {image_path}")
-    print(f"จำนวนจุดสีเข้ม   : {spot_count}")
-    print(f"รายงานผลแบคทีเรีย : {report_text}")
-    if save_output_path:
-        print(f"บันทึกภาพผลลัพธ์ : {save_output_path}")
-    print("-" * 48)
-
-    if show_window:
-        try:
-            cv2.imshow("Yellow Agar Spot Scanner", canvas)
-            cv2.waitKey(0)
-            cv2.destroyAllWindows()
-        except cv2.error:
-            print("ไม่สามารถเปิดหน้าต่าง GUI บนระบบนี้ได้ แต่บันทึกภาพผลลัพธ์ไว้ให้แล้ว")
-
-    return {
-        "spot_count": spot_count,
-        "report": report_text,
-        "box_px": box_px,
-        "output_image": save_output_path,
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>สแกนนับจุดสีเข้มบนวุ้นสีเหลือง (2cm x 5cm)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #facc15;
+      --accent-2: #22c55e;
+      --border: #334155;
     }
 
+    * {
+      box-sizing: border-box;
+    }
 
-if __name__ == "__main__":
-    # โหมดเริ่มต้น:
-    # 1. เว้น image_path="" เพื่อเปิดหน้าต่างเลือกไฟล์ภาพ (หรือใส่พาธไฟล์ตรง ๆ เช่น "test.jpg")
-    # 2. crop_mode="select" เพื่อลากกรอบ 2cm x 5cm ด้วยเมาส์ครั้งแรก แล้วจดพิกัดไปใส่ใน crop_mode="manual"
-    try:
-        scan_image(
-            image_path="",
-            crop_mode="center_ratio",     # เปลี่ยนเป็น "select" เพื่อลากกรอบเอง หรือ "manual" เพื่อใช้ box_px
-            box_px=(100, 100, 200, 500),  # (x, y, กว้าง, สูง) สัดส่วน 2:5
-            dark_threshold=90,
-            min_area_px=3,
-            max_area_px=5000,
-            save_output_path="scan_result.png",
-            show_window=True,
-        )
-    except Exception as exc:
-        print(f"เกิดข้อผิดพลาด: {exc}")
-        sys.exit(1)
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      padding: 18px 24px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 960px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .card + .card {
+      margin-top: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      background: var(--panel-2);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(250, 204, 21, 0.08);
+    }
+
+    .dropzone input[type="file"] {
+      display: none;
+    }
+
+    .control {
+      margin-top: 12px;
+    }
+
+    .control label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      margin-bottom: 4px;
+      color: #e2e8f0;
+    }
+
+    .control input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 0.9rem;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #111827;
+      flex: 1;
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+    }
+
+    .btn-success {
+      background: var(--accent-2);
+      color: #052e16;
+    }
+
+    .result-banner {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .result-banner {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .stat .label {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .stat .value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-top: 2px;
+      color: var(--accent);
+    }
+
+    .stat .value.report-val {
+      color: #4ade80;
+    }
+
+    .stage-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    canvas#sourceCanvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .scan-box {
+      position: absolute;
+      border: 2px solid #facc15;
+      background: rgba(250, 204, 21, 0.14);
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.45);
+      cursor: move;
+      touch-action: none;
+    }
+
+    .scan-box-tag {
+      position: absolute;
+      top: -24px;
+      left: -2px;
+      background: #facc15;
+      color: #0f172a;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px 4px 0 0;
+      white-space: nowrap;
+    }
+
+    .resize-handle {
+      position: absolute;
+      right: -6px;
+      bottom: -6px;
+      width: 14px;
+      height: 14px;
+      background: #facc15;
+      border: 2px solid #0f172a;
+      border-radius: 3px;
+      cursor: nwse-resize;
+    }
+
+    .output-grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 760px) {
+      .output-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .output-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .output-box h3 {
+      margin: 0 0 8px;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+    }
+
+    .output-box canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+      background: #020617;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    tr.active-row {
+      background: rgba(74, 222, 128, 0.14);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>สแกนนับจุดสีเข้มบนวุ้นสีเหลือง (กรอบสแกน 2cm × 5cm)</h1>
+      <p>ลากกรอบสัดส่วน 2:5 บนภาพเพื่อกำหนดพื้นที่สแกน แล้วกดสแกนเพื่อดูผลทันที</p>
+    </div>
+  </header>
+
+  <div class="container">
+    <div>
+      <div class="card">
+        <h2>1. เลือกไฟล์ภาพวุ้นสีเหลือง</h2>
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <div><strong>คลิกเพื่อเลือกภาพ</strong> หรือลากไฟล์ภาพมาวางที่นี่</div>
+          <div style="font-size: 0.8rem; color: var(--muted); margin-top: 4px;">รองรับ JPG, PNG, WEBP</div>
+          <input type="file" id="fileInput" accept="image/*" />
+        </label>
+
+        <div class="control">
+          <label>
+            <span>ขนาดกรอบสแกน (สัดส่วน 2 : 5)</span>
+            <span id="boxSizeLabel">120 × 300 px</span>
+          </label>
+          <input type="range" id="boxScaleSlider" min="40" max="500" value="120" step="4" />
+        </div>
+
+        <div class="control">
+          <label>
+            <span>เกณฑ์ความเข้มของจุด (ยิ่งน้อยยิ่งต้องเข้มมาก)</span>
+            <span id="darkThreshVal">95</span>
+          </label>
+          <input type="range" id="darkThreshSlider" min="20" max="180" value="95" />
+        </div>
+
+        <div class="control">
+          <label>
+            <span>ขนาดจุดขั้นต่ำ (พิกเซล)</span>
+            <span id="minAreaVal">3</span>
+          </label>
+          <input type="range" id="minAreaSlider" min="1" max="50" value="3" />
+        </div>
+
+        <div class="control">
+          <label>
+            <span>ขนาดจุดสูงสุด (พิกเซล)</span>
+            <span id="maxAreaVal">3000</span>
+          </label>
+          <input type="range" id="maxAreaSlider" min="100" max="15000" value="3000" step="50" />
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="filterYellowCheck" checked />
+          <span>กรองเฉพาะบริเวณวุ้นสีเหลือง</span>
+        </label>
+
+        <div class="btn-row">
+          <button class="btn-primary" id="scanBtn">สแกนนับจุด</button>
+          <button class="btn-secondary" id="centerBoxBtn" type="button">จัดกรอบกึ่งกลาง</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>เกณฑ์การรายงานผลแบคทีเรีย</h2>
+        <table id="criteriaTable">
+          <thead>
+            <tr>
+              <th>จำนวนจุด</th>
+              <th>รายงานผล</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-rule="0"><td>0 จุด</td><td>N/D</td></tr>
+            <tr data-rule="lt12"><td>&lt; 12 จุด</td><td>&lt;10^3</td></tr>
+            <tr data-rule="eq12"><td>12 จุด</td><td>10^3</td></tr>
+            <tr data-rule="lt47"><td>&lt; 47 จุด</td><td>&lt;10^4</td></tr>
+            <tr data-rule="eq47"><td>47 จุด</td><td>10^4</td></tr>
+            <tr data-rule="lt235"><td>&lt; 235 จุด</td><td>&lt;10^5</td></tr>
+            <tr data-rule="235_245"><td>235 ถึง 245 จุด</td><td>10^5</td></tr>
+            <tr data-rule="lt530"><td>&lt; 530 จุด</td><td>&lt;10^6</td></tr>
+            <tr data-rule="530_570"><td>530 ถึง 570 จุด</td><td>10^6</td></tr>
+            <tr data-rule="lt1200"><td>&lt; 1200 จุด</td><td>&lt;10^7</td></tr>
+            <tr data-rule="1200_1500"><td>1200 ถึง 1500 จุด</td><td>10^7</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="result-banner">
+          <div class="stat">
+            <div class="label">จำนวนจุดสีเข้มที่นับได้</div>
+            <div class="value" id="spotCountDisplay">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">รายงานผลแบคทีเรีย</div>
+            <div class="value report-val" id="reportDisplay">รอการสแกน</div>
+          </div>
+          <div class="stat">
+            <div class="label">พื้นที่สแกน</div>
+            <div class="value" style="font-size: 1.05rem; color: #e2e8f0;">2 cm × 5 cm (2:5)</div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+          <span style="font-size:0.9rem; color:var(--muted);">ภาพต้นฉบับและกรอบสแกน (ลากกรอบเพื่อย้าย หรือลากมุมขวาล่างเพื่อปรับขนาด)</span>
+          <button class="btn-success" id="downloadBtn" type="button">บันทึกภาพผลลัพธ์</button>
+        </div>
+
+        <div class="stage-wrap" id="stageWrap">
+          <canvas id="sourceCanvas" width="640" height="420"></canvas>
+          <div class="scan-box" id="scanBox">
+            <div class="scan-box-tag">2cm × 5cm</div>
+            <div class="resize-handle" id="resizeHandle"></div>
+          </div>
+        </div>
+
+        <div class="output-grid">
+          <div class="output-box">
+            <h3>ผลตรวจจับจุดบนพื้นที่สแกน (2cm × 5cm)</h3>
+            <canvas id="roiResultCanvas" width="200" height="500"></canvas>
+          </div>
+          <div class="output-box">
+            <h3>ภาพสรุปผลหลังสแกน</h3>
+            <canvas id="summaryCanvas" width="480" height="420"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const dropzone = document.getElementById("dropzone");
+    const sourceCanvas = document.getElementById("sourceCanvas");
+    const srcCtx = sourceCanvas.getContext("2d");
+    const stageWrap = document.getElementById("stageWrap");
+    const scanBox = document.getElementById("scanBox");
+    const resizeHandle = document.getElementById("resizeHandle");
+
+    const boxScaleSlider = document.getElementById("boxScaleSlider");
+    const boxSizeLabel = document.getElementById("boxSizeLabel");
+    const darkThreshSlider = document.getElementById("darkThreshSlider");
+    const darkThreshVal = document.getElementById("darkThreshVal");
+    const minAreaSlider = document.getElementById("minAreaSlider");
+    const minAreaVal = document.getElementById("minAreaVal");
+    const maxAreaSlider = document.getElementById("maxAreaSlider");
+    const maxAreaVal = document.getElementById("maxAreaVal");
+    const filterYellowCheck = document.getElementById("filterYellowCheck");
+
+    const scanBtn = document.getElementById("scanBtn");
+    const centerBoxBtn = document.getElementById("centerBoxBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    const spotCountDisplay = document.getElementById("spotCountDisplay");
+    const reportDisplay = document.getElementById("reportDisplay");
+    const roiResultCanvas = document.getElementById("roiResultCanvas");
+    const summaryCanvas = document.getElementById("summaryCanvas");
+
+    let loadedImg = null;
+    let boxState = { x: 240, y: 55, w: 120, h: 300 }; // สัดส่วน 2 : 5
+    let dragState = null;
+
+    function interpretBacteria(count) {
+      if (count === 0) return { label: "N/D", rule: "0" };
+      if (count < 12) return { label: "<10^3", rule: "lt12" };
+      if (count === 12) return { label: "10^3", rule: "eq12" };
+      if (count < 47) return { label: "<10^4", rule: "lt47" };
+      if (count === 47) return { label: "10^4", rule: "eq47" };
+      if (count < 235) return { label: "<10^5", rule: "lt235" };
+      if (count <= 245) return { label: "10^5", rule: "235_245" };
+      if (count < 530) return { label: "<10^6", rule: "lt530" };
+      if (count <= 570) return { label: "10^6", rule: "530_570" };
+      if (count < 1200) return { label: "<10^7", rule: "lt1200" };
+      if (count <= 1500) return { label: "10^7", rule: "1200_1500" };
+      return { label: `>10^7 (${count} จุด)`, rule: null };
+    }
+
+    function highlightRule(ruleKey) {
+      document.querySelectorAll("#criteriaTable tbody tr").forEach((tr) => {
+        tr.classList.toggle("active-row", ruleKey && tr.dataset.rule === ruleKey);
+      });
+    }
+
+    function syncBoxUI() {
+      const cw = sourceCanvas.width;
+      const ch = sourceCanvas.height;
+      boxState.w = Math.max(24, Math.min(boxState.w, cw, Math.floor(ch * 0.4)));
+      boxState.h = Math.round(boxState.w * 2.5);
+      if (boxState.h > ch) {
+        boxState.h = ch;
+        boxState.w = Math.max(24, Math.round(boxState.h * 0.4));
+      }
+      boxState.x = Math.max(0, Math.min(boxState.x, cw - boxState.w));
+      boxState.y = Math.max(0, Math.min(boxState.y, ch - boxState.h));
+
+      const rect = sourceCanvas.getBoundingClientRect();
+      const scaleX = rect.width / cw;
+      const scaleY = rect.height / ch;
+
+      scanBox.style.left = `${boxState.x * scaleX}px`;
+      scanBox.style.top = `${boxState.y * scaleY}px`;
+      scanBox.style.width = `${boxState.w * scaleX}px`;
+      scanBox.style.height = `${boxState.h * scaleY}px`;
+
+      boxScaleSlider.value = boxState.w;
+      boxSizeLabel.textContent = `${boxState.w} × ${boxState.h} px`;
+    }
+
+    function drawSampleYellowAgar() {
+      const w = 640;
+      const h = 420;
+      sourceCanvas.width = w;
+      sourceCanvas.height = h;
+
+      // พื้นหลังโต๊ะแล็บเข้ม
+      srcCtx.fillStyle = "#1e293b";
+      srcCtx.fillRect(0, 0, w, h);
+
+      // วุ้นสีเหลืองตรงกลาง
+      const grad = srcCtx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#fde047");
+      grad.addColorStop(0.5, "#facc15");
+      grad.addColorStop(1, "#eab308");
+      srcCtx.fillStyle = grad;
+      srcCtx.beginPath();
+      srcCtx.roundRect(140, 25, 360, 370, 24);
+      srcCtx.fill();
+
+      // จุดสีเข้มจำลอง
+      const spots = [
+        [285, 110, 4], [305, 135, 3], [275, 165, 5], [320, 190, 4],
+        [290, 220, 3], [310, 255, 6], [280, 285, 4], [315, 315, 3]
+      ];
+      srcCtx.fillStyle = "#291806";
+      for (const [sx, sy, sr] of spots) {
+        srcCtx.beginPath();
+        srcCtx.arc(sx, sy, sr, 0, Math.PI * 2);
+        srcCtx.fill();
+      }
+
+      loadedImg = null;
+      boxState = { x: 260, y: 60, w: 120, h: 300 };
+      syncBoxUI();
+    }
+
+    function loadImageFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImg = img;
+          const maxW = 760;
+          const maxH = 540;
+          const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+          sourceCanvas.width = Math.max(100, Math.round(img.width * ratio));
+          sourceCanvas.height = Math.max(100, Math.round(img.height * ratio));
+          srcCtx.drawImage(img, 0, 0, sourceCanvas.width, sourceCanvas.height);
+
+          const initW = Math.max(40, Math.round(sourceCanvas.width * 0.2));
+          boxState = {
+            x: Math.round((sourceCanvas.width - initW) / 2),
+            y: Math.round((sourceCanvas.height - initW * 2.5) / 2),
+            w: initW,
+            h: Math.round(initW * 2.5)
+          };
+          syncBoxUI();
+          runScan();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function isYellowPixel(r, g, b) {
+      // โทนสีเหลืองบนวุ้น: R สูง, G สูงใกล้เคียงหรือต่ำกว่า R เล็กน้อย, B ต่ำกว่ามาก
+      return r > 110 && g > 95 && b < Math.min(r, g) * 0.72 && (r - b) > 35;
+    }
+
+    function runScan() {
+      const bx = Math.max(0, Math.floor(boxState.x));
+      const by = Math.max(0, Math.floor(boxState.y));
+      const bw = Math.max(10, Math.min(Math.floor(boxState.w), sourceCanvas.width - bx));
+      const bh = Math.max(10, Math.min(Math.floor(boxState.h), sourceCanvas.height - by));
+
+      const roiData = srcCtx.getImageData(bx, by, bw, bh);
+      const pixels = roiData.data;
+      const darkThresh = Number(darkThreshSlider.value);
+      const minArea = Number(minAreaSlider.value);
+      const maxArea = Number(maxAreaSlider.value);
+      const useYellowFilter = filterYellowCheck.checked;
+
+      // สร้างหน้ากากจุดสีเข้ม (0 หรือ 1)
+      const mask = new Uint8Array(bw * bh);
+      for (let y = 0; y < bh; y++) {
+        for (let x = 0; x < bw; x++) {
+          const idx = (y * bw + x) * 4;
+          const r = pixels[idx];
+          const g = pixels[idx + 1];
+          const b = pixels[idx + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+          // ตรวจว่าจุดนี้อยู่บนวุ้นสีเหลืองหรือใกล้บริเวณวุ้นสีเหลือง
+          let nearYellow = true;
+          if (useYellowFilter) {
+            nearYellow = false;
+            for (let dy = -4; dy <= 4 && !nearYellow; dy += 2) {
+              for (let dx = -4; dx <= 4 && !nearYellow; dx += 2) {
+                const nx = x + dx;
+                const ny = y + dy;
+                if (nx >= 0 && nx < bw && ny >= 0 && ny < bh) {
+                  const nIdx = (ny * bw + nx) * 4;
+                  if (isYellowPixel(pixels[nIdx], pixels[nIdx + 1], pixels[nIdx + 2])) {
+                    nearYellow = true;
+                  }
+                }
+              }
+            }
+          }
+
+          if (nearYellow && lum < darkThresh) {
+            mask[y * bw + x] = 1;
+          }
+        }
+      }
+
+      // ค้นหากลุ่มพิกเซลที่เชื่อมต่อกัน (Connected Components)
+      const visited = new Uint8Array(bw * bh);
+      const detectedSpots = [];
+
+      for (let y = 0; y < bh; y++) {
+        for (let x = 0; x < bw; x++) {
+          const startIdx = y * bw + x;
+          if (mask[startIdx] === 1 && visited[startIdx] === 0) {
+            const queue = [startIdx];
+            visited[startIdx] = 1;
+            let area = 0;
+            let sumX = 0;
+            let sumY = 0;
+            let minX = x, maxX = x, minY = y, maxY = y;
+
+            for (let head = 0; head < queue.length; head++) {
+              const cur = queue[head];
+              const cx = cur % bw;
+              const cy = Math.floor(cur / bw);
+              area++;
+              sumX += cx;
+              sumY += cy;
+              if (cx < minX) minX = cx;
+              if (cx > maxX) maxX = cx;
+              if (cy < minY) minY = cy;
+              if (cy > maxY) maxY = cy;
+
+              const neighbors = [
+                [cx - 1, cy], [cx + 1, cy],
+                [cx, cy - 1], [cx, cy + 1]
+              ];
+              for (const [nx, ny] of neighbors) {
+                if (nx >= 0 && nx < bw && ny >= 0 && ny < bh) {
+                  const nIdx = ny * bw + nx;
+                  if (mask[nIdx] === 1 && visited[nIdx] === 0) {
+                    visited[nIdx] = 1;
+                    queue.push(nIdx);
+                  }
+                }
+              }
+            }
+
+            if (area >= minArea && area <= maxArea) {
+              const rad = Math.max(3, Math.hypot(maxX - minX, maxY - minY) / 2 + 2);
+              detectedSpots.push({
+                x: sumX / area,
+                y: sumY / area,
+                r: rad
+              });
+            }
+          }
+        }
+      }
+
+      const spotCount = detectedSpots.length;
+      const result = interpretBacteria(spotCount);
+
+      spotCountDisplay.textContent = `${spotCount} จุด`;
+      reportDisplay.textContent = result.label;
+      highlightRule(result.rule);
+
+      // วาดผลบน ROI canvas
+      roiResultCanvas.width = bw;
+      roiResultCanvas.height = bh;
+      const roiCtx = roiResultCanvas.getContext("2d");
+      roiCtx.putImageData(roiData, 0, 0);
+      roiCtx.strokeStyle = "#22c55e";
+      roiCtx.lineWidth = 1.5;
+      for (const s of detectedSpots) {
+        roiCtx.beginPath();
+        roiCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        roiCtx.stroke();
+      }
+
+      // วาดภาพสรุปผลบน summaryCanvas
+      const bannerH = 54;
+      summaryCanvas.width = sourceCanvas.width;
+      summaryCanvas.height = sourceCanvas.height + bannerH;
+      const sumCtx = summaryCanvas.getContext("2d");
+
+      sumCtx.fillStyle = "#020617";
+      sumCtx.fillRect(0, 0, summaryCanvas.width, bannerH);
+      sumCtx.fillStyle = "#facc15";
+      sumCtx.font = "bold 16px system-ui, sans-serif";
+      sumCtx.fillText(`Spots: ${spotCount}   |   Result: ${result.label}`, 14, 33);
+
+      sumCtx.drawImage(sourceCanvas, 0, bannerH);
+      sumCtx.strokeStyle = "#facc15";
+      sumCtx.lineWidth = 2;
+      sumCtx.strokeRect(bx, by + bannerH, bw, bh);
+
+      sumCtx.strokeStyle = "#22c55e";
+      sumCtx.lineWidth = 1.5;
+      for (const s of detectedSpots) {
+        sumCtx.beginPath();
+        sumCtx.arc(bx + s.x, by + bannerH + s.y, s.r, 0, Math.PI * 2);
+        sumCtx.stroke();
+      }
+    }
+
+    // เหตุการณ์ลากย้ายและปรับขนาดกรอบ 2:5
+    scanBox.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      const rect = sourceCanvas.getBoundingClientRect();
+      const scaleX = sourceCanvas.width / rect.width;
+      const scaleY = sourceCanvas.height / rect.height;
+      const isResize = e.target === resizeHandle;
+
+      dragState = {
+        mode: isResize ? "resize" : "move",
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        scaleX,
+        scaleY,
+        origX: boxState.x,
+        origY: boxState.y,
+        origW: boxState.w
+      };
+      scanBox.setPointerCapture(e.pointerId);
+    });
+
+    scanBox.addEventListener("pointermove", (e) => {
+      if (!dragState) return;
+      const dx = (e.clientX - dragState.startClientX) * dragState.scaleX;
+      const dy = (e.clientY - dragState.startClientY) * dragState.scaleY;
+
+      if (dragState.mode === "move") {
+        boxState.x = dragState.origX + dx;
+        boxState.y = dragState.origY + dy;
+      } else {
+        const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy / 2.5;
+        boxState.w = Math.max(24, Math.round(dragState.origW + delta));
+        boxState.h = Math.round(boxState.w * 2.5);
+      }
+      syncBoxUI();
+    });
+
+    scanBox.addEventListener("pointerup", () => {
+      dragState = null;
+    });
+
+    boxScaleSlider.addEventListener("input", () => {
+      boxState.w = Number(boxScaleSlider.value);
+      boxState.h = Math.round(boxState.w * 2.5);
+      syncBoxUI();
+    });
+
+    darkThreshSlider.addEventListener("input", () => {
+      darkThreshVal.textContent = darkThreshSlider.value;
+    });
+
+    minAreaSlider.addEventListener("input", () => {
+      minAreaVal.textContent = minAreaSlider.value;
+    });
+
+    maxAreaSlider.addEventListener("input", () => {
+      maxAreaVal.textContent = maxAreaSlider.value;
+    });
+
+    centerBoxBtn.addEventListener("click", () => {
+      boxState.x = Math.round((sourceCanvas.width - boxState.w) / 2);
+      boxState.y = Math.round((sourceCanvas.height - boxState.h) / 2);
+      syncBoxUI();
+    });
+
+    scanBtn.addEventListener("click", runScan);
+
+    downloadBtn.addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "bacteria-scan-result.png";
+      link.href = summaryCanvas.toDataURL("image/png");
+      link.click();
+    });
+
+    fileInput.addEventListener("change", (e) => loadImageFile(e.target.files[0]));
+
+    ["dragenter", "dragover"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+      });
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      const file = e.dataTransfer.files[0];
+      loadImageFile(file);
+    });
+
+    window.addEventListener("resize", syncBoxUI);
+
+    // เริ่มต้นด้วยภาพจำลองและสแกนตัวอย่างทันที
+    drawSampleYellowAgar();
+    runScan();
+  </script>
+</body>
+</html>
