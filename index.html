@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BactScan Pro — TTC-Agar Bacteria Scanner</title>
+  <title>BactScan Pro — TTC-Agar 2cm×5cm Scanner</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,6 +20,10 @@
     .card-soft {
       box-shadow: 0 4px 20px -4px rgba(11, 99, 206, 0.08), 0 1px 4px rgba(15, 23, 42, 0.05);
     }
+    /* กรอบสัดส่วน 2cm * 5cm (กว้าง 2 : สูง 5) */
+    .gel-frame-2x5 {
+      aspect-ratio: 2 / 5;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen">
@@ -33,11 +37,11 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">BactScan Pro</h1>
-          <p class="text-xs text-slate-500">TTC-Agar CUP3 Frame &amp; Gel Counter</p>
+          <p class="text-xs text-slate-500">TTC-Agar Gel Scanner (2cm × 5cm)</p>
         </div>
       </div>
       <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#0b63ce] text-xs font-semibold border border-blue-100">
-        v3.3 CUP3-Frame
+        v3.4 2cm×5cm
       </span>
     </div>
   </header>
@@ -55,7 +59,7 @@
           <span class="w-8 h-8 rounded-lg bg-[#0b63ce] text-white flex items-center justify-center">📷</span>
           <span>ถ่ายรูปสแกนสด (Live)</span>
         </span>
-        <span class="text-xs bg-[#0b63ce] text-white px-2.5 py-0.5 rounded-full">กรอบ CUP3</span>
+        <span class="text-xs bg-[#0b63ce] text-white px-2.5 py-0.5 rounded-full">2cm×5cm</span>
       </button>
 
       <button
@@ -66,7 +70,7 @@
           <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">🗂️</span>
           <span>อัปโหลดหลายไฟล์ (Batch)</span>
         </span>
-        <span class="text-xs text-slate-400">เฉพาะในวุ้น</span>
+        <span class="text-xs text-slate-400">กรอบ 2cm×5cm</span>
       </button>
 
       <button
@@ -88,7 +92,7 @@
           <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">⚙️</span>
           <span>การเทียบมาตรฐาน (Calib)</span>
         </span>
-        <span class="text-xs text-slate-400">ความไว / จุด</span>
+        <span class="text-xs text-slate-400">ความไว / ขนาดกรอบ</span>
       </button>
 
       <button
@@ -107,7 +111,7 @@
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           ระบบพร้อมใช้งาน
         </span>
-        <span>Ref: CUP3 Strip</span>
+        <span>Gel Zone: 2cm × 5cm</span>
       </div>
     </section>
 
@@ -115,20 +119,20 @@
     <section id="tab-live" class="tab-panel bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <h2 class="text-base font-bold text-slate-900">ถ่ายรูปสแกนและประมวลผลสด</h2>
-          <p class="text-xs text-slate-500 mt-0.5">กรอบสแกนอ้างอิงสัดส่วนแผ่นวุ้น CUP3 ตัดเฉพาะเนื้อวุ้นด้านในและนับทุกจุดเป็น 1 จุด</p>
+          <h2 class="text-base font-bold text-slate-900">ถ่ายรูปสแกนวุ้นขนาด 2cm × 5cm</h2>
+          <p class="text-xs text-slate-500 mt-0.5">วางแผ่นวุ้นในกรอบ 2cm × 5cm แล้วตัดเฉพาะพื้นที่ในกรอบมาวิเคราะห์และแสดงผลในสัดส่วน 2cm × 5cm</p>
         </div>
         <button
           type="button"
           id="openCamQuickBtn"
           class="shrink-0 px-4 py-2.5 rounded-xl bg-[#0b63ce] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
-          เปิดกล้องเต็มจอ
+          เปิดกล้อง 2cm×5cm
         </button>
       </div>
 
       <div id="lastResultCard" class="hidden rounded-2xl border border-blue-100 bg-blue-50/40 p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-[#0b63ce]">ผลการสแกนล่าสุด</span>
+          <span class="text-xs font-semibold text-[#0b63ce]">ผลการสแกนล่าสุด (2cm × 5cm)</span>
           <button type="button" id="reopenLastResultBtn" class="text-xs font-semibold text-[#0b63ce] underline">
             ดูหน้าต่างผลลัพธ์
           </button>
@@ -139,23 +143,23 @@
             <div id="lastCardClass" class="text-base font-bold text-[#0b63ce] mt-0.5">-</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70">
-            <div class="text-[11px] text-slate-500">จำนวนจุดในวุ้น</div>
+            <div class="text-[11px] text-slate-500">จำนวนจุด (2×5cm)</div>
             <div id="lastCardDots" class="text-base font-bold text-slate-800 mt-0.5">0</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70">
-            <div class="text-[11px] text-slate-500">พื้นที่จุดในวุ้น</div>
+            <div class="text-[11px] text-slate-500">พื้นที่จุด</div>
             <div id="lastCardArea" class="text-base font-bold text-slate-800 mt-0.5">0%</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Tab: Batch Upload (Gel Only) -->
+    <!-- Tab: Batch Upload (2cm x 5cm Gel Frame) -->
     <section id="tab-batch" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-base font-bold text-slate-900">อัปโหลดหลายรูปพร้อมกัน (กรอบอ้างอิง CUP3 / เฉพาะในวุ้น)</h2>
-          <p class="text-xs text-slate-500">จับกรอบแท่งวุ้นตามสัดส่วน CUP3 แล้วตัดเฉพาะเนื้อวุ้นด้านในเพื่อมานับจุดและส่งออก CSV</p>
+          <h2 class="text-base font-bold text-slate-900">อัปโหลดหลายรูปพร้อมกัน (กรอบวุ้น 2cm × 5cm)</h2>
+          <p class="text-xs text-slate-500">ตัดและแสดงผลแผ่นวุ้นในสัดส่วน 2cm × 5cm นับทุกจุด (เล็ก/ใหญ่/เข้ม/จาง/สีอื่น = 1 จุด) และส่งออก CSV ได้</p>
         </div>
         <div class="flex items-center gap-2">
           <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-[#0b63ce] hover:bg-blue-700 text-white text-xs font-semibold transition">
@@ -176,11 +180,11 @@
         <table class="w-full text-left text-xs sm:text-sm">
           <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
             <tr>
-              <th class="py-2.5 px-3">ภาพวุ้น</th>
+              <th class="py-2.5 px-3">วุ้น 2×5cm</th>
               <th class="py-2.5 px-3">ไฟล์</th>
               <th class="py-2.5 px-3">ผลประเมิน</th>
               <th class="py-2.5 px-3 text-right">จำนวนจุด</th>
-              <th class="py-2.5 px-3 text-right">% ในวุ้น</th>
+              <th class="py-2.5 px-3 text-right">% พื้นที่</th>
             </tr>
           </thead>
           <tbody id="batchTableBody" class="divide-y divide-slate-100">
@@ -207,7 +211,7 @@
 
     <!-- Tab: Calibration -->
     <section id="tab-calib" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
-      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานความไวการนับจุดในวุ้น</h2>
+      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานความไวการนับจุดและขนาดกรอบสแกน</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
         <div>
           <label class="block text-slate-600 mb-1">ความไวจับจุดในวุ้น (Sensitivity: <span id="sensLabel">24</span>)</label>
@@ -217,15 +221,19 @@
           <label class="block text-slate-600 mb-1">ขนาดจุดขั้นต่ำ (Min Area px: <span id="areaValLabel">1</span>)</label>
           <input id="minAreaInput" type="range" min="1" max="15" value="1" class="w-full accent-[#0b63ce]" />
         </div>
+        <div class="sm:col-span-2">
+          <label class="block text-slate-600 mb-1">ขนาดกรอบสแกนวุ้น 2cm×5cm บนกล้องสด (% ความสูงภาพ: <span id="frameScaleLabel">56</span>%)</label>
+          <input id="frameScaleInput" type="range" min="30" max="80" value="56" class="w-full accent-[#0b63ce]" />
+        </div>
       </div>
       <p class="text-xs text-slate-500">
-        เกณฑ์จัดระดับอ้างอิงจากจำนวนจุดในเนื้อวุ้นโดยตรง (0 = N/D, &lt;12 = &lt;10^3, 12 = 10^3, &lt;47 = &lt;10^4, 47 = 10^4, &lt;235 = &lt;10^5, 235–245 = 10^5, &lt;530 = &lt;10^6, 530–570 = 10^6, &lt;1200 = &lt;10^7, 1200–1500 = 10^7)
+        กรอบสแกนคงสัดส่วนกว้าง 2 ต่อ สูง 5 (2cm × 5cm) เสมอ และตัดเฉพาะพื้นที่ในกรอบมาวิเคราะห์จุดและแสดงผล
       </p>
     </section>
 
     <!-- Tab: Scale Guide -->
     <section id="tab-guide" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-3">
-      <h2 class="text-base font-bold text-slate-900">ตารางสเกลอ้างอิงจำนวนจุดในวุ้น</h2>
+      <h2 class="text-base font-bold text-slate-900">ตารางสเกลอ้างอิงจำนวนจุดในวุ้น (2cm × 5cm)</h2>
       <div class="overflow-x-auto border border-slate-200 rounded-xl">
         <table class="w-full text-left text-xs sm:text-sm">
           <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
@@ -253,12 +261,12 @@
 
   </main>
 
-  <!-- FULL-SCREEN LIVE CAMERA OVERLAY WITH CUP3 PROPORTION FRAME -->
+  <!-- FULL-SCREEN LIVE CAMERA OVERLAY WITH EXACT 2cm * 5cm FRAME -->
   <div id="fullscreenCameraModal" class="fixed inset-0 z-50 hidden bg-black flex flex-col justify-between select-none">
     <div class="flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/80 to-transparent text-white z-10">
       <div class="flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
-        <span class="text-sm font-semibold">สแกนสด TTC-Agar (กรอบอ้างอิง CUP3)</span>
+        <span class="text-sm font-semibold">สแกนวุ้นกรอบ 2cm × 5cm</span>
       </div>
       <button
         type="button"
@@ -277,15 +285,17 @@
         class="w-full h-full object-cover">
       </video>
 
-      <!-- กรอบอ้างอิงสัดส่วน CUP3: กรอบนอกคือแท่ง TTC-Agar, กรอบสีเหลืองด้านล่างคือเนื้อวุ้น -->
+      <!-- กรอบแสกนวุ้นขนาดสัดส่วน 2cm * 5cm -->
       <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6">
-        <div class="relative w-32 h-80 max-h-[68vh] border-2 border-white/80 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.55)] flex flex-col justify-between p-1.5">
-          <div class="text-[10px] text-white/80 text-center pt-1">หัวด้าม</div>
-          <div class="h-[54%] w-full border-2 border-dashed border-amber-300 rounded-lg bg-amber-300/10 flex items-end justify-center pb-1.5">
-            <span class="px-2 py-0.5 rounded bg-black/80 text-amber-200 text-[10px] font-medium">
-              โซนเนื้อวุ้น
-            </span>
-          </div>
+        <div
+          id="liveScan2x5Box"
+          class="gel-frame-2x5 h-[56vh] max-h-[68vh] border-2 border-amber-300 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.58)] flex flex-col justify-between items-center py-2 px-1.5">
+          <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-bold">
+            2cm × 5cm
+          </span>
+          <span class="px-2 py-0.5 rounded bg-black/80 text-amber-200 text-[10px] font-medium text-center">
+            วางแผ่นวุ้นในกรอบนี้
+          </span>
         </div>
       </div>
     </div>
@@ -295,18 +305,18 @@
         type="button"
         id="captureFullscreenBtn"
         class="w-20 h-20 rounded-full border-4 border-white bg-[#0b63ce] hover:bg-blue-600 active:scale-95 text-white font-bold text-sm shadow-2xl flex items-center justify-center transition">
-        ถ่ายรูป
+        แสกน
       </button>
     </div>
   </div>
 
-  <!-- INSTANT RESULT OVERLAY MODAL (N/D TO 10^7) -->
+  <!-- INSTANT RESULT OVERLAY MODAL DISPLAYING 2cm * 5cm SCANNED GEL -->
   <div id="resultOverlayModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-slate-200 my-auto">
       <div class="px-5 py-4 bg-[#0b63ce] text-white flex items-center justify-between">
         <div>
-          <div class="text-xs text-blue-100">ผลการวิเคราะห์ปริมาณเชื้อแบคทีเรีย</div>
-          <div id="modalSourceLabel" class="text-base font-bold">TTC-Agar Instant Result</div>
+          <div class="text-xs text-blue-100">ผลการวิเคราะห์วุ้นขนาด 2cm × 5cm</div>
+          <div id="modalSourceLabel" class="text-base font-bold">TTC-Agar Gel Scan (2cm×5cm)</div>
         </div>
         <button
           type="button"
@@ -320,16 +330,20 @@
         <div class="rounded-2xl bg-blue-50 border border-blue-100 p-4 text-center">
           <div class="text-xs font-medium text-slate-500">ระดับปริมาณเชื้อที่ประเมินได้</div>
           <div id="modalResultClass" class="text-3xl font-extrabold text-[#0b63ce] mt-1">N/D</div>
-          <div id="modalModeSub" class="text-xs text-slate-500 mt-0.5">per ml</div>
+          <div id="modalModeSub" class="text-xs text-slate-500 mt-0.5">per ml • กรอบวุ้น 2cm × 5cm</div>
         </div>
 
-        <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-900">
-          <canvas id="resultAnnotatedCanvas" class="w-full max-h-64 object-contain mx-auto block"></canvas>
+        <!-- แสดงผลวุ้นที่แสกนขนาด 2cm * 5cm -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-900 py-3 px-4 flex flex-col items-center justify-center gap-1.5">
+          <span class="text-[11px] font-medium text-amber-300">ผลวุ้นที่แสกน (2cm × 5cm)</span>
+          <div class="gel-frame-2x5 h-56 rounded-xl overflow-hidden border-2 border-amber-300/80 bg-slate-800 flex items-center justify-center">
+            <canvas id="resultAnnotatedCanvas" class="w-full h-full object-fill block"></canvas>
+          </div>
         </div>
 
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-            <div class="text-[11px] text-slate-500">จำนวนจุดในวุ้น</div>
+            <div class="text-[11px] text-slate-500">จำนวนจุด (2×5cm)</div>
             <div id="modalDotsCount" class="text-sm font-bold text-[#0b63ce] mt-0.5">0 จุด</div>
           </div>
           <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
@@ -349,7 +363,7 @@
           <input
             id="sampleNoteInput"
             type="text"
-            placeholder="เช่น CUP3 / WTP#5 / TCC#1"
+            placeholder="เช่น WTP#5 / TCC#1 / กะเช้า"
             class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0b63ce]" />
         </div>
 
@@ -358,7 +372,7 @@
             type="button"
             id="scanAgainBtn"
             class="py-2.5 px-4 rounded-xl bg-[#0b63ce] hover:bg-blue-700 text-white text-sm font-semibold transition">
-            📷 สแกนอีกครั้ง
+            📷 แสกนอีกครั้ง
           </button>
           <button
             type="button"
@@ -373,9 +387,11 @@
 
   <script>
     (() => {
-      // --- Calibration State ---
+      // --- Constants & State ---
+      const GEL_ASPECT_RATIO = 2 / 5; // กว้าง 2cm : สูง 5cm
       let sensitivity = 24;
       let minSpotArea = 1;
+      let frameHeightPct = 56;
 
       let scanHistory = [];
       let batchResults = [];
@@ -387,6 +403,7 @@
       const openCamQuickBtn = document.getElementById("openCamQuickBtn");
       const modal = document.getElementById("fullscreenCameraModal");
       const fsVideo = document.getElementById("fullscreenVideo");
+      const liveScan2x5Box = document.getElementById("liveScan2x5Box");
       const captureBtn = document.getElementById("captureFullscreenBtn");
       const closeBtn = document.getElementById("closeFullscreenCameraBtn");
 
@@ -418,8 +435,10 @@
 
       const sensInput = document.getElementById("sensInput");
       const minAreaInput = document.getElementById("minAreaInput");
+      const frameScaleInput = document.getElementById("frameScaleInput");
       const sensLabel = document.getElementById("sensLabel");
       const areaValLabel = document.getElementById("areaValLabel");
+      const frameScaleLabel = document.getElementById("frameScaleLabel");
 
       // --- Tab Navigation ---
       document.querySelectorAll("[data-tab-btn]").forEach((btn) => {
@@ -442,102 +461,46 @@
         areaValLabel.textContent = minSpotArea;
       });
 
-      // --- RGB -> HSV ---
-      function rgbToHsv(r, g, b) {
-        r /= 255; g /= 255; b /= 255;
-        const max = Math.max(r, g, b);
-        const min = Math.min(r, g, b);
-        const d = max - min;
-        let h = 0;
-        if (d !== 0) {
-          if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
-          else if (max === g) h = ((b - r) / d + 2) * 60;
-          else h = ((r - g) / d + 4) * 60;
-        }
-        const s = max === 0 ? 0 : (d / max) * 255;
-        const v = max * 255;
-        return { h, s, v };
-      }
+      frameScaleInput.addEventListener("input", () => {
+        frameHeightPct = Number(frameScaleInput.value);
+        frameScaleLabel.textContent = frameHeightPct;
+        liveScan2x5Box.style.height = `${frameHeightPct}vh`;
+      });
 
-      // --- Crop Agar Gel Using CUP3 Strip Proportions & Color Mask ---
-      // อ้างอิงสัดส่วนแท่ง CUP3: แท่งแนวตั้งอยู่กลางภาพ, ด้ามอยู่ด้านบน, เนื้อวุ้นอยู่ช่วงล่าง (y ~ 34%..85% ของแท่ง)
-      function extractCup3GelCanvas(sourceCanvas) {
-        const w = sourceCanvas.width;
-        const h = sourceCanvas.height;
-        const ctx = sourceCanvas.getContext("2d");
-        const imgData = ctx.getImageData(0, 0, w, h);
-        const data = imgData.data;
+      // --- Crop Exact 2cm * 5cm (2:5 Aspect Ratio) Region ---
+      // ตัดภาพให้มีสัดส่วนกว้าง 2 ต่อ สูง 5 (2cm * 5cm) ตรงตามกรอบแสกนวุ้น
+      function cropTo2x5GelCanvas(sourceCanvas, heightFraction = 0.56) {
+        const srcW = sourceCanvas.width;
+        const srcH = sourceCanvas.height;
 
-        const agarMask = new Uint8Array(w * h);
-        let agarCount = 0;
+        let cropH = Math.round(srcH * heightFraction);
+        let cropW = Math.round(cropH * GEL_ASPECT_RATIO);
 
-        for (let y = 0; y < h; y++) {
-          for (let x = 0; x < w; x++) {
-            const idx = (y * w + x) * 4;
-            const r = data[idx];
-            const g = data[idx + 1];
-            const b = data[idx + 2];
-            const { h: hue, s, v } = rgbToHsv(r, g, b);
-
-            const isGel =
-              (hue >= 8 && hue <= 62 && s >= 28 && v >= 60) ||
-              ((r - b) >= 24 && v >= 55 && s >= 22);
-
-            if (isGel) {
-              agarMask[y * w + x] = 1;
-              agarCount++;
-            }
-          }
+        // หากความกว้างเกินภาพ ให้ปรับขนาดลงโดยคงสัดส่วน 2 : 5
+        if (cropW > srcW * 0.9) {
+          cropW = Math.round(srcW * 0.9);
+          cropH = Math.round(cropW / GEL_ASPECT_RATIO);
         }
 
-        if (agarCount > (w * h * 0.01)) {
-          const xs = [];
-          const ys = [];
-          for (let y = 0; y < h; y++) {
-            for (let x = 0; x < w; x++) {
-              if (agarMask[y * w + x] === 1) {
-                xs.push(x);
-                ys.push(y);
-              }
-            }
-          }
-          xs.sort((a, b) => a - b);
-          ys.sort((a, b) => a - b);
+        cropW = Math.max(40, cropW);
+        cropH = Math.max(100, cropH);
 
-          const gx1 = xs[Math.floor(xs.length * 0.05)] || 0;
-          const gx2 = xs[Math.min(xs.length - 1, Math.ceil(xs.length * 0.95))] || w;
-          const gy1 = ys[Math.floor(ys.length * 0.05)] || 0;
-          const gy2 = ys[Math.min(ys.length - 1, Math.ceil(ys.length * 0.95))] || h;
+        const cropX = Math.max(0, Math.round((srcW - cropW) / 2));
+        const cropY = Math.max(0, Math.round((srcH - cropH) / 2));
 
-          // บีบขอบซ้าย-ขวาและบน-ล่างเล็กน้อยให้เหลือเฉพาะเนื้อวุ้นล้วนๆ
-          const gw = Math.max(20, gx2 - gx1);
-          const gh = Math.max(20, gy2 - gy1);
-          const padX = Math.round(gw * 0.06);
-          const padY = Math.round(gh * 0.05);
+        // บังคับขนาดแคนวาสผลลัพธ์เป็น 240 x 600 px (สัดส่วน 2cm * 5cm แม่นยำ)
+        const outW = 240;
+        const outH = 600;
+        const gelCanvas = document.createElement("canvas");
+        gelCanvas.width = outW;
+        gelCanvas.height = outH;
+        gelCanvas.getContext("2d").drawImage(
+          sourceCanvas,
+          cropX, cropY, cropW, cropH,
+          0, 0, outW, outH
+        );
 
-          const fx = Math.max(0, gx1 + padX);
-          const fy = Math.max(0, gy1 + padY);
-          const fw = Math.max(16, (gx2 - padX) - fx);
-          const fh = Math.max(16, (gy2 - padY) - fy);
-
-          const out = document.createElement("canvas");
-          out.width = fw;
-          out.height = fh;
-          out.getContext("2d").drawImage(sourceCanvas, fx, fy, fw, fh, 0, 0, fw, fh);
-          return out;
-        }
-
-        // กรอบอ้างอิงสำรองตามสัดส่วน CUP3 (แถบกลางแนวตั้ง โซนเนื้อวุ้นช่วงล่าง)
-        const stripW = Math.round(w * 0.24);
-        const stripX = Math.round((w - stripW) / 2);
-        const gelY = Math.round(h * 0.34);
-        const gelH = Math.max(20, Math.round(h * 0.50));
-
-        const fallback = document.createElement("canvas");
-        fallback.width = stripW;
-        fallback.height = gelH;
-        fallback.getContext("2d").drawImage(sourceCanvas, stripX, gelY, stripW, gelH, 0, 0, stripW, gelH);
-        return fallback;
+        return gelCanvas;
       }
 
       // --- Exact Dot-Count Scale Mapping ---
@@ -555,8 +518,9 @@
         return { label: "10^7", hint: "1200–1500 จุด" };
       }
 
-      // --- Count All Spots Strictly Inside Gel ---
-      function analyzeAgarGelCanvas(gelCanvas) {
+      // --- Count All Spots Inside 2cm * 5cm Gel ---
+      // นับทุกจุด (เล็ก/ใหญ่/สีเข้ม/จาง/สีอื่น = 1 จุดเท่ากัน) ภายในกรอบวุ้น 2cm * 5cm
+      function analyze2x5GelCanvas(gelCanvas) {
         const w = gelCanvas.width;
         const h = gelCanvas.height;
         const ctx = gelCanvas.getContext("2d");
@@ -653,12 +617,12 @@
         const outCtx = outCanvas.getContext("2d");
         outCtx.drawImage(gelCanvas, 0, 0);
         outCtx.strokeStyle = "#22c55e";
-        outCtx.lineWidth = Math.max(1.2, Math.min(w, h) / 220);
+        outCtx.lineWidth = 2;
 
         const drawLimit = Math.min(boxes.length, 3000);
         for (let i = 0; i < drawLimit; i++) {
           const b = boxes[i];
-          outCtx.strokeRect(b.minX, b.minY, Math.max(2, b.maxX - b.minX), Math.max(2, b.maxY - b.minY));
+          outCtx.strokeRect(b.minX, b.minY, Math.max(3, b.maxX - b.minX), Math.max(3, b.maxY - b.minY));
         }
 
         return {
@@ -674,6 +638,7 @@
       // --- Fullscreen Camera Controls ---
       async function openFullscreenCamera() {
         resultModal.classList.add("hidden");
+        liveScan2x5Box.style.height = `${frameHeightPct}vh`;
         try {
           fsStream = await navigator.mediaDevices.getUserMedia({
             video: {
@@ -706,24 +671,22 @@
       function captureAndShowResult() {
         if (!fsVideo.videoWidth || !fsVideo.videoHeight) return;
 
-        const maxDim = 800;
-        const scale = Math.min(1, maxDim / Math.max(fsVideo.videoWidth, fsVideo.videoHeight));
         const snapCanvas = document.createElement("canvas");
-        snapCanvas.width = Math.round(fsVideo.videoWidth * scale);
-        snapCanvas.height = Math.round(fsVideo.videoHeight * scale);
+        snapCanvas.width = fsVideo.videoWidth;
+        snapCanvas.height = fsVideo.videoHeight;
         snapCanvas.getContext("2d").drawImage(fsVideo, 0, 0, snapCanvas.width, snapCanvas.height);
 
         closeFullscreenCamera();
 
-        const gelCanvas = extractCup3GelCanvas(snapCanvas);
-        const analysis = analyzeAgarGelCanvas(gelCanvas);
+        const gel2x5Canvas = cropTo2x5GelCanvas(snapCanvas, frameHeightPct / 100);
+        const analysis = analyze2x5GelCanvas(gel2x5Canvas);
         const nowText = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
         latestScanRecord = {
           id: Date.now(),
           time: nowText,
-          sourceTitle: "TTC-Agar CUP3 Live Scan",
-          modeLabel: "กรอบ CUP3 • เฉพาะในวุ้น",
+          sourceTitle: "TTC-Agar Gel Scan (2cm×5cm)",
+          modeLabel: "กรอบวุ้น 2cm × 5cm",
           concentrationClass: analysis.concentrationClass,
           dotCount: analysis.dotCount,
           redAreaPercent: analysis.redAreaPercent,
@@ -736,8 +699,8 @@
       }
 
       function renderResultModal(analysis, record) {
-        modalSourceLabel.textContent = record.sourceTitle || "TTC-Agar Instant Result";
-        modalModeSub.textContent = `per ml • ${record.modeLabel || ""}`;
+        modalSourceLabel.textContent = record.sourceTitle || "TTC-Agar Gel Scan (2cm×5cm)";
+        modalModeSub.textContent = `per ml • ${record.modeLabel || "กรอบวุ้น 2cm × 5cm"}`;
         modalResultClass.textContent = record.concentrationClass;
         modalDotsCount.textContent = `${record.dotCount} จุด`;
         modalRedArea.textContent = `${record.redAreaPercent}%`;
@@ -777,14 +740,14 @@
           <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
             <div>
               <div class="font-bold text-[#0b63ce]">${item.concentrationClass} <span class="text-xs font-normal text-slate-500">per ml</span></div>
-              <div class="text-xs text-slate-500">เวลา ${item.time} • จุดในวุ้น: ${item.dotCount} • พื้นที่ในวุ้น: ${item.redAreaPercent}%</div>
+              <div class="text-xs text-slate-500">เวลา ${item.time} • จุด (2×5cm): ${item.dotCount} • พื้นที่จุด: ${item.redAreaPercent}%</div>
               ${item.note ? `<div class="text-xs text-slate-700 mt-0.5">หมายเหตุ: ${item.note}</div>` : ""}
             </div>
           </div>
         `).join("");
       }
 
-      // --- Batch Processing ---
+      // --- Batch Processing (2cm * 5cm Gel Frame) ---
       batchFileInput.addEventListener("change", async (e) => {
         const files = Array.from(e.target.files || []);
         if (files.length === 0) return;
@@ -795,14 +758,12 @@
         for (const file of files) {
           const img = await loadImageFromFile(file);
           const fullCanvas = document.createElement("canvas");
-          const maxDim = 900;
-          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-          fullCanvas.width = Math.round(img.width * scale);
-          fullCanvas.height = Math.round(img.height * scale);
-          fullCanvas.getContext("2d").drawImage(img, 0, 0, fullCanvas.width, fullCanvas.height);
+          fullCanvas.width = img.width;
+          fullCanvas.height = img.height;
+          fullCanvas.getContext("2d").drawImage(img, 0, 0);
 
-          const gelCanvas = extractCup3GelCanvas(fullCanvas);
-          const res = analyzeAgarGelCanvas(gelCanvas);
+          const gel2x5Canvas = cropTo2x5GelCanvas(fullCanvas, 0.72);
+          const res = analyze2x5GelCanvas(gel2x5Canvas);
           const thumbUrl = res.annotatedCanvas.toDataURL("image/jpeg", 0.85);
 
           batchResults.push({
@@ -814,7 +775,7 @@
             thumbUrl,
             analysis: {
               ...res,
-              modeLabel: "กรอบ CUP3 • เฉพาะในวุ้น"
+              modeLabel: "กรอบวุ้น 2cm × 5cm (อัปโหลดไฟล์)"
             }
           });
         }
@@ -841,7 +802,7 @@
         batchTableBody.innerHTML = batchResults.map((row, idx) => `
           <tr class="cursor-pointer hover:bg-blue-50/40" data-batch-idx="${idx}">
             <td class="py-2 px-3">
-              <img src="${row.thumbUrl}" alt="${row.fileName}" class="w-12 h-14 object-contain bg-slate-100 rounded-lg border border-slate-200" />
+              <img src="${row.thumbUrl}" alt="${row.fileName}" class="gel-frame-2x5 w-8 h-20 object-fill rounded border border-amber-300 bg-slate-100" />
             </td>
             <td class="py-2.5 px-3 font-medium text-slate-800 truncate max-w-[140px]">${row.fileName}</td>
             <td class="py-2.5 px-3 font-bold text-[#0b63ce]">${row.concentrationClass}</td>
@@ -874,7 +835,7 @@
 
       exportCsvBtn.addEventListener("click", () => {
         if (batchResults.length === 0) return;
-        const header = "File Name,Estimated Concentration (per ml),Detected Dots in Gel,Spot Area in Gel (%)\n";
+        const header = "File Name,Estimated Concentration (per ml),Detected Dots (2cm x 5cm),Spot Area (%)\n";
         const rows = batchResults.map((r) =>
           `"${r.fileName.replace(/"/g, '""')}","${r.concentrationClass}",${r.dotCount},${r.redAreaPercent}`
         ).join("\n");
@@ -882,7 +843,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `ttc-agar-cup3-${Date.now()}.csv`;
+        a.download = `ttc-agar-2x5cm-${Date.now()}.csv`;
         a.click();
         URL.revokeObjectURL(url);
       });
@@ -909,8 +870,8 @@
 
       reopenLastResultBtn.addEventListener("click", () => {
         if (!latestScanRecord) return;
-        modalSourceLabel.textContent = latestScanRecord.sourceTitle || "TTC-Agar Instant Result";
-        modalModeSub.textContent = `per ml • ${latestScanRecord.modeLabel || ""}`;
+        modalSourceLabel.textContent = latestScanRecord.sourceTitle || "TTC-Agar Gel Scan (2cm×5cm)";
+        modalModeSub.textContent = `per ml • ${latestScanRecord.modeLabel || "กรอบวุ้น 2cm × 5cm"}`;
         modalResultClass.textContent = latestScanRecord.concentrationClass;
         modalDotsCount.textContent = `${latestScanRecord.dotCount} จุด`;
         modalRedArea.textContent = `${latestScanRecord.redAreaPercent}%`;
