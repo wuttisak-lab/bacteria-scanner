@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>สแกนจุดสีเข้มบนวุ้นสีเหลือง (มือถือ 2cm x 5cm)</title>
+  <title>นับจำนวนจุดสีเข้มบนวุ้นสีเหลือง (2cm x 5cm)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -13,7 +13,6 @@
       --muted: #94a3b8;
       --yellow: #facc15;
       --green: #4ade80;
-      --red: #ef4444;
       --border: #1e293b;
     }
 
@@ -35,23 +34,14 @@
       margin: 0 auto;
     }
 
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
     .top-bar h1 {
       margin: 0;
-      font-size: 1rem;
-      line-height: 1.3;
+      font-size: 1.05rem;
     }
 
     .top-bar p {
-      margin: 2px 0 0;
-      font-size: 0.78rem;
+      margin: 3px 0 10px;
+      font-size: 0.8rem;
       color: var(--muted);
     }
 
@@ -92,9 +82,9 @@
     .viewfinder {
       position: relative;
       width: 100%;
-      height: 62svh;
-      min-height: 300px;
-      max-height: 620px;
+      height: 60svh;
+      min-height: 290px;
+      max-height: 600px;
       background: #000;
       border-radius: 14px;
       overflow: hidden;
@@ -122,7 +112,7 @@
       height: 275px;
       transform: translate(-50%, -50%);
       border: 2.5px solid var(--yellow);
-      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.52);
       border-radius: 8px;
       pointer-events: none;
       transition: width 0.12s ease, height 0.12s ease;
@@ -140,31 +130,6 @@
       padding: 2px 8px;
       border-radius: 5px;
       white-space: nowrap;
-    }
-
-    .laser {
-      position: absolute;
-      left: 4px;
-      right: 4px;
-      height: 2.5px;
-      background: var(--red);
-      box-shadow: 0 0 10px var(--red);
-      animation: sweep 1.7s ease-in-out infinite;
-    }
-
-    @keyframes sweep {
-      0%   { top: 8px; }
-      50%  { top: calc(100% - 10px); }
-      100% { top: 8px; }
-    }
-
-    .flash {
-      animation: okFlash 0.25s ease;
-    }
-
-    @keyframes okFlash {
-      0%   { box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.95), 0 0 0 9999px rgba(0, 0, 0, 0.55); }
-      100% { box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55); }
     }
 
     .btn-grid {
@@ -199,7 +164,7 @@
       border: 1px solid #334155;
     }
 
-    .btn-scan {
+    .btn-count {
       grid-column: 1 / -1;
       background: var(--yellow);
       color: #070b12;
@@ -207,19 +172,8 @@
       padding: 14px;
     }
 
-    .btn-auto {
-      background: #1e293b;
-      color: #e2e8f0;
-      border: 1px solid #334155;
-    }
-
-    .btn-auto.on {
-      background: #16a34a;
-      color: #fff;
-      border-color: #16a34a;
-    }
-
     .file-btn {
+      grid-column: 1 / -1;
       background: #334155;
       color: #fff;
     }
@@ -288,10 +242,8 @@
 <body>
   <div class="wrap">
     <div class="top-bar">
-      <div>
-        <h1>สแกนจุดสีเข้มบนวุ้นสีเหลือง (มือถือ)</h1>
-        <p>กรอบสแกนสัดส่วน 2:5 ขยายตามหน้าจออัตโนมัติ</p>
-      </div>
+      <h1>นับจำนวนจุดสีเข้มบนวุ้นสีเหลือง</h1>
+      <p>กรอบสแกนสัดส่วน 2:5 ขยายตามหน้าจอมือถืออัตโนมัติ</p>
     </div>
 
     <div class="result-card">
@@ -301,7 +253,7 @@
       </div>
       <div class="res-box">
         <div class="k">รายงานผลแบคทีเรีย</div>
-        <div class="v green" id="reportVal">รอสแกน</div>
+        <div class="v green" id="reportVal">รอนับจุด</div>
       </div>
     </div>
 
@@ -310,17 +262,15 @@
       <canvas id="photoView"></canvas>
       <div class="scan-frame" id="scanFrame">
         <div class="scan-tag" id="scanTagText">2cm × 5cm (2:5)</div>
-        <div class="laser"></div>
       </div>
     </div>
 
-    <div class="msg" id="msg">กด "เปิดกล้อง" (ต้องเปิดผ่าน HTTPS หรือ localhost)</div>
+    <div class="msg" id="msg">กด "เปิดกล้อง" หรือ "ถ่ายภาพ / เลือกรูป" เพื่อนับจุด</div>
 
     <div class="btn-grid">
       <button class="btn-cam" id="openCamBtn" type="button">เปิดกล้อง</button>
       <button class="btn-switch" id="switchCamBtn" type="button">สลับกล้องหน้า/หลัง</button>
-      <button class="btn-scan" id="scanBtn" type="button">สแกนทันที</button>
-      <button class="btn-auto" id="autoBtn" type="button">ออโต้สแกน: ปิด</button>
+      <button class="btn-count" id="countBtn" type="button">นับจำนวนจุด</button>
       <label class="file-btn" for="camFileInput">
         ถ่ายภาพ / เลือกรูป
         <input id="camFileInput" type="file" accept="image/*" capture="environment" />
@@ -330,9 +280,9 @@
     <div class="crop-preview">
       <canvas id="cropCanvas" width="80" height="200"></canvas>
       <div style="font-size: 0.82rem; color: var(--muted);">
-        <div style="color: var(--text); font-weight: 700; margin-bottom: 4px;">ภาพที่สแกน (2:5)</div>
+        <div style="color: var(--text); font-weight: 700; margin-bottom: 4px;">พื้นที่ที่นับจุด (2:5)</div>
         <div>วงกลมสีเขียว = จุดที่นับได้</div>
-        <div id="scanTime" style="margin-top: 6px;">ยังไม่สแกน</div>
+        <div id="scanTime" style="margin-top: 6px;">ยังไม่นับจุด</div>
       </div>
     </div>
 
@@ -358,8 +308,7 @@
     const scanTagText = document.getElementById("scanTagText");
     const openCamBtn = document.getElementById("openCamBtn");
     const switchCamBtn = document.getElementById("switchCamBtn");
-    const scanBtn = document.getElementById("scanBtn");
-    const autoBtn = document.getElementById("autoBtn");
+    const countBtn = document.getElementById("countBtn");
     const camFileInput = document.getElementById("camFileInput");
     const msg = document.getElementById("msg");
 
@@ -377,9 +326,6 @@
     let stream = null;
     let facingMode = "environment";
     let isPhotoMode = false;
-    let autoTimer = null;
-    let autoOn = false;
-    let lastSmallData = null;
 
     function reportBacteria(count) {
       if (count === 0) return "N/D";
@@ -396,31 +342,7 @@
       return `>10^7 (${count})`;
     }
 
-    function beepAndVibrate() {
-      try {
-        if (navigator.vibrate) navigator.vibrate(60);
-      } catch (_) {}
-
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = 1800;
-        gain.gain.value = 0.08;
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.08);
-      } catch (_) {}
-
-      scanFrame.classList.remove("flash");
-      void scanFrame.offsetWidth;
-      scanFrame.classList.add("flash");
-    }
-
-    // ขยาย/ปรับขนาดกรอบสแกนสัดส่วน 2:5 อัตโนมัติตามขนาดหน้าจอมือถือและพื้นที่ viewfinder
+    // ปรับขนาดกรอบสัดส่วน 2:5 อัตโนมัติตามหน้าจอมือถือ
     function sizeScanFrame() {
       const vw = viewfinder.clientWidth;
       const vh = viewfinder.clientHeight;
@@ -431,13 +353,12 @@
       const maxUsableW = Math.max(32, vw - 28);
 
       let h = Math.round(maxUsableH * Math.min(0.86, 0.76 * screenFactor));
-      let w = Math.round(h * 0.4); // กว้าง : สูง = 2 : 5 (w / h = 0.4)
+      let w = Math.round(h * 0.4); // กว้าง : สูง = 2 : 5
 
       if (w > maxUsableW) {
         w = Math.round(maxUsableW);
         h = Math.round(w * 2.5);
       }
-
       if (h > maxUsableH) {
         h = Math.round(maxUsableH);
         w = Math.round(h * 0.4);
@@ -470,9 +391,9 @@
         video.srcObject = stream;
         await video.play();
         sizeScanFrame();
-        msg.textContent = "กล้องพร้อมแล้ว เล็งกรอบ 2cm × 5cm แล้วกด 'สแกนทันที'";
+        msg.textContent = "กล้องพร้อมแล้ว จัดจุดให้อยู่ในกรอบแล้วกด 'นับจำนวนจุด'";
       } catch (err) {
-        msg.textContent = `เปิดกล้องไม่ได้: ${err.message} (ลองกด 'ถ่ายภาพ / เลือกรูป')`;
+        msg.textContent = `เปิดกล้องไม่ได้: ${err.message} (กด 'ถ่ายภาพ / เลือกรูป' ได้เลย)`;
       }
     }
 
@@ -506,7 +427,7 @@
           ctx.drawImage(img, dx, dy, dw, dh);
 
           sizeScanFrame();
-          runScan(false);
+          countSpots();
         };
         img.src = e.target.result;
       };
@@ -517,7 +438,7 @@
       return r > 105 && g > 90 && b < Math.min(r, g) * 0.75 && (r - b) > 30;
     }
 
-    function runScan(silent = false) {
+    function countSpots() {
       let sourceEl = null;
       let srcW = 0, srcH = 0;
 
@@ -528,7 +449,7 @@
       } else {
         if (!video.videoWidth || !video.videoHeight) {
           msg.textContent = "กรุณากด 'เปิดกล้อง' หรือ 'ถ่ายภาพ / เลือกรูป' ก่อน";
-          return null;
+          return;
         }
         sourceEl = video;
         srcW = video.videoWidth;
@@ -572,13 +493,13 @@
           const r = px[idx], g = px[idx + 1], b = px[idx + 2];
           const lum = 0.299 * r + 0.587 * g + 0.114 * b;
 
-          let nearYellow = false;
-          for (let dy = -3; dy <= 3 && !nearYellow; dy += 2) {
-            for (let dx = -3; dx <= 3 && !nearYellow; dx += 2) {
+          let yellowNear = false;
+          for (let dy = -3; dy <= 3 && !yellowNear; dy += 2) {
+            for (let dx = -3; dx <= 3 && !yellowNear; dx += 2) {
               const nx = x + dx, ny = y + dy;
               if (nx >= 0 && nx < tw && ny >= 0 && ny < th) {
                 const ni = (ny * tw + nx) * 4;
-                if (isYellow(px[ni], px[ni + 1], px[ni + 2])) nearYellow = true;
+                if (isYellow(px[ni], px[ni + 1], px[ni + 2])) yellowNear = true;
               }
             }
           }
@@ -629,7 +550,8 @@
 
       spotCountEl.textContent = `${count} จุด`;
       reportValEl.textContent = report;
-      scanTimeEl.textContent = `สแกนเมื่อ ${new Date().toLocaleTimeString("th-TH")}`;
+      scanTimeEl.textContent = `นับล่าสุด ${new Date().toLocaleTimeString("th-TH")}`;
+      msg.textContent = `นับได้ ${count} จุด -> รายงานผล ${report}`;
 
       cropCanvas.width = tw * 2;
       cropCanvas.height = th * 2;
@@ -642,34 +564,6 @@
         cCtx.arc(s.x * 2, s.y * 2, s.r * 2, 0, Math.PI * 2);
         cCtx.stroke();
       }
-
-      if (!silent) {
-        beepAndVibrate();
-        msg.textContent = `นับได้ ${count} จุด -> รายงานผล ${report}`;
-      }
-
-      return { count, report, px };
-    }
-
-    function autoTick() {
-      if (isPhotoMode) return;
-      const snap = runScan(true);
-      if (!snap || !snap.px) return;
-
-      if (lastSmallData && lastSmallData.length === snap.px.length) {
-        let diff = 0, n = 0;
-        for (let i = 0; i < snap.px.length; i += 16) {
-          diff += Math.abs(snap.px[i] - lastSmallData[i]);
-          n++;
-        }
-        if (diff / Math.max(1, n) < 5.0) {
-          beepAndVibrate();
-          msg.textContent = `ออโต้สแกนอ่านได้: ${snap.count} จุด -> ${snap.report}`;
-        } else {
-          msg.textContent = "เล็งกรอบ 2cm × 5cm ให้นิ่ง...";
-        }
-      }
-      lastSmallData = new Uint8ClampedArray(snap.px);
     }
 
     openCamBtn.addEventListener("click", startCamera);
@@ -679,21 +573,7 @@
       startCamera();
     });
 
-    scanBtn.addEventListener("click", () => runScan(false));
-
-    autoBtn.addEventListener("click", () => {
-      autoOn = !autoOn;
-      autoBtn.classList.toggle("on", autoOn);
-      autoBtn.textContent = autoOn ? "ออโต้สแกน: เปิด" : "ออโต้สแกน: ปิด";
-      if (autoOn) {
-        lastSmallData = null;
-        autoTimer = setInterval(autoTick, 900);
-      } else {
-        clearInterval(autoTimer);
-        autoTimer = null;
-      }
-    });
-
+    countBtn.addEventListener("click", countSpots);
     camFileInput.addEventListener("change", (e) => handlePickedPhoto(e.target.files[0]));
 
     threshSlider.addEventListener("input", () => {
