@@ -1,8 +1,291 @@
-# Yellow Agar Spot Scanner (2cm x 5cm)
+import os
+import sys
+from typing import Tuple
+import cv2
+import numpy as np
 
-สคริปต์ Python สำหรับสแกนนับจำนวนจุดสีเข้มบนวุ้นสีเหลืองภายในกรอบสแกนขนาด **2cm x 5cm** และรายงานผลแบคทีเรียตามเกณฑ์ที่กำหนด พร้อมแสดงผลบนหน้าจอและบันทึกภาพผลลัพธ์
 
-## การติดตั้ง
+def report_bacteria(spot_count: int) -> str:
+    """แปลงจำนวนจุดสีเข้มเป็นรายงานผลแบคทีเรียตามเกณฑ์ที่กำหนด"""
+    if spot_count < 0:
+        raise ValueError("จำนวนจุดต้องไม่น้อยกว่า 0")
 
-```bash
-pip install -r requirements.txt
+    if spot_count == 0:
+        return "N/D"
+    elif spot_count < 12:
+        return "<10^3"
+    elif spot_count == 12:
+        return "10^3"
+    elif spot_count < 47:
+        return "<10^4"
+    elif spot_count == 47:
+        return "10^4"
+    elif spot_count < 235:
+        return "<10^5"
+    elif 235 <= spot_count <= 245:
+        return "10^5"
+    elif spot_count < 530:
+        return "<10^6"
+    elif 530 <= spot_count <= 570:
+        return "10^6"
+    elif spot_count < 1200:
+        return "<10^7"
+    elif 1200 <= spot_count <= 1500:
+        return "10^7"
+    else:
+        return f">10^7 ({spot_count} spots)"
+
+
+def load_image_unicode(image_path: str) -> np.ndarray:
+    """อ่านไฟล์ภาพโดยรองรับพาธภาษาไทยและช่องว่าง"""
+    if not os.path.isfile(image_path):
+        raise FileNotFoundError(f"ไม่พบไฟล์ภาพ: {image_path}")
+    data = np.fromfile(image_path, dtype=np.uint8)
+    img = cv2.imdecode(data, cv2.IMREAD_COLOR)
+    if img is None:
+        raise ValueError(f"ไม่สามารถอ่านข้อมูลรูปภาพได้: {image_path}")
+    return img
+
+
+def pick_image_file() -> str:
+    """เปิดหน้าต่างเลือกไฟล์ภาพ (ถ้าไม่มี tkinter ให้รับพาธจากคีย์บอร์ด)"""
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        file_path = filedialog.askopenfilename(
+            title="เลือกภาพวุ้นสีเหลืองที่ต้องการสแกน",
+            filetypes=[
+                ("Image files", "*.jpg *.jpeg *.png *.bmp *.tif *.tiff"),
+                ("All files", "*.*"),
+            ],
+        )
+        root.destroy()
+        return file_path
+    except Exception:
+        return input("กรุณาพิมพ์พาธไฟล์ภาพ แล้วกด Enter: ").strip().strip('"')
+
+
+def select_roi_with_mouse(image: np.ndarray) -> Tuple[int, int, int, int]:
+    """ช่วยลากกรอบบนภาพจริงเพื่อหาพิกัด (x, y, w, h) ของช่องสแกน 2cm x 5cm"""
+    h, w = image.shape[:2]
+    max_w, max_h = 1100, 750
+    scale = min(max_w / w, max_h / h, 1.0)
+    disp = cv2.resize(image, (int(w * scale), int(h * scale)))
+
+    print("ลากเมาส์ครอบพื้นที่สแกน 2cm x 5cm แล้วกด ENTER หรือ SPACE (กด C เพื่อยกเลิก)")
+    roi_disp = cv2.selectROI("Select 2cm x 5cm Scan Box", disp, showCrosshair=True, fromCenter=False)
+    cv2.destroyAllWindows()
+
+    rx, ry, rw, rh = roi_disp
+    if rw <= 0 or rh <= 0:
+        raise RuntimeError("ไม่ได้เลือกกรอบพื้นที่สแกน")
+
+    orig_x = int(rx / scale)
+    orig_y = int(ry / scale)
+    orig_w = int(rw / scale)
+    orig_h = int(rh / scale)
+    print(f"พิกัดกรอบที่เลือก (x, y, w, h): ({orig_x}, {orig_y}, {orig_w}, {orig_h})")
+    return orig_x, orig_y, orig_w, orig_h
+
+
+def extract_scan_box(
+    image: np.ndarray,
+    mode: str = "center_ratio",
+    box_px: Tuple[int, int, int, int] = (100, 100, 200, 500),
+    width_ratio: float = 0.35,
+    height_ratio: float = 0.85,
+) -> Tuple[np.ndarray, Tuple[int, int, int, int]]:
+    """ตัดกรอบพื้นที่สแกนสัดส่วน 2cm x 5cm (กว้าง : สูง = 2 : 5)"""
+    img_h, img_w = image.shape[:2]
+
+    if mode == "manual":
+        x, y, w, h = box_px
+        x1 = max(0, min(x, img_w - 1))
+        y1 = max(0, min(y, img_h - 1))
+        x2 = max(x1 + 1, min(x + w, img_w))
+        y2 = max(y1 + 1, min(y + h, img_h))
+        return image[y1:y2, x1:x2], (x1, y1, x2, y2)
+
+    target_w = max(20, int(img_w * width_ratio))
+    target_h = int(target_w * (5.0 / 2.0))
+
+    max_h = max(50, int(img_h * height_ratio))
+    if target_h > max_h:
+        target_h = max_h
+        target_w = max(20, int(target_h * (2.0 / 5.0)))
+
+    cx, cy = img_w // 2, img_h // 2
+    x1 = max(0, cx - target_w // 2)
+    y1 = max(0, cy - target_h // 2)
+    x2 = min(img_w, x1 + target_w)
+    y2 = min(img_h, y1 + target_h)
+    return image[y1:y2, x1:x2], (x1, y1, x2, y2)
+
+
+def build_result_canvas(
+    full_image: np.ndarray,
+    roi: np.ndarray,
+    box_coords: Tuple[int, int, int, int],
+    valid_mask: np.ndarray,
+    spot_count: int,
+    report_text: str,
+) -> np.ndarray:
+    """สร้างภาพสรุปผลลัพธ์ 3 ช่องพร้อมแถบข้อความด้านบน"""
+    x1, y1, x2, y2 = box_coords
+    full_vis = full_image.copy()
+    cv2.rectangle(full_vis, (x1, y1), (x2, y2), (0, 255, 255), 2)
+
+    roi_vis = roi.copy()
+    contours, _ = cv2.findContours(valid_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    for cnt in contours:
+        (cx, cy), radius = cv2.minEnclosingCircle(cnt)
+        cv2.circle(roi_vis, (int(cx), int(cy)), max(3, int(radius) + 1), (0, 255, 0), 1)
+
+    mask_vis = cv2.cvtColor(valid_mask, cv2.COLOR_GRAY2BGR)
+    panel_h = 460
+
+    def fit_height(img: np.ndarray, h: int) -> np.ndarray:
+        w = max(1, int(img.shape[1] * (h / max(1, img.shape[0]))))
+        return cv2.resize(img, (w, h))
+
+    row = np.hstack([
+        fit_height(full_vis, panel_h),
+        fit_height(mask_vis, panel_h),
+        fit_height(roi_vis, panel_h),
+    ])
+
+    banner_h = 72
+    banner = np.zeros((banner_h, row.shape[1], 3), dtype=np.uint8)
+    status_text = f"Dark Spots: {spot_count}   |   Bacteria Result: {report_text}   |   Key: Close"
+    cv2.putText(
+        banner,
+        status_text,
+        (16, 45),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.78,
+        (255, 255, 255),
+        2,
+    )
+
+    canvas = np.vstack([banner, row])
+    max_w = 1366
+    if canvas.shape[1] > max_w:
+        scale = max_w / canvas.shape[1]
+        canvas = cv2.resize(canvas, (max_w, int(canvas.shape[0] * scale)))
+    return canvas
+
+
+def scan_image(
+    image_path: str = "",
+    crop_mode: str = "center_ratio",
+    box_px: Tuple[int, int, int, int] = (100, 100, 200, 500),
+    dark_threshold: int = 90,
+    min_area_px: int = 3,
+    max_area_px: int = 5000,
+    save_output_path: str = "scan_result.png",
+    show_window: bool = True,
+) -> dict:
+    """สแกนภาพวุ้นสีเหลือง นับจุดสีเข้ม บันทึกผล และแสดงผลบนหน้าจอ"""
+    if not image_path:
+        image_path = pick_image_file()
+        if not image_path:
+            raise RuntimeError("ยกเลิกการเลือกไฟล์ภาพ")
+
+    img = load_image_unicode(image_path)
+
+    if crop_mode == "select":
+        box_px = select_roi_with_mouse(img)
+        crop_mode = "manual"
+
+    roi, box_coords = extract_scan_box(img, mode=crop_mode, box_px=box_px)
+    smooth = cv2.GaussianBlur(roi, (5, 5), 0)
+
+    # ตรวจจับพื้นที่วุ้นสีเหลืองในระบบสี HSV
+    hsv = cv2.cvtColor(smooth, cv2.COLOR_BGR2HSV)
+    yellow_mask = cv2.inRange(hsv, np.array([10, 30, 30]), np.array([48, 255, 255]))
+    yellow_mask = cv2.dilate(yellow_mask, np.ones((5, 5), np.uint8), iterations=2)
+
+    if cv2.countNonZero(yellow_mask) < int(roi.shape[0] * roi.shape[1] * 0.08):
+        yellow_mask = np.ones(roi.shape[:2], dtype=np.uint8) * 255
+
+    # ตรวจจับจุดสีเข้มด้วย Adaptive Threshold ร่วมกับเกณฑ์ความมืดคงที่
+    gray = cv2.cvtColor(smooth, cv2.COLOR_BGR2GRAY)
+    adaptive_dark = cv2.adaptiveThreshold(
+        gray,
+        255,
+        cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+        cv2.THRESH_BINARY_INV,
+        blockSize=21,
+        C=10,
+    )
+    _, hard_dark = cv2.threshold(gray, dark_threshold, 255, cv2.THRESH_BINARY_INV)
+
+    spot_mask = cv2.bitwise_and(adaptive_dark, hard_dark)
+    spot_mask = cv2.bitwise_and(spot_mask, yellow_mask)
+    spot_mask = cv2.morphologyEx(spot_mask, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8), iterations=1)
+
+    contours, _ = cv2.findContours(spot_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    valid_mask = np.zeros_like(spot_mask)
+    spot_count = 0
+
+    for cnt in contours:
+        area = cv2.contourArea(cnt)
+        if min_area_px <= area <= max_area_px:
+            spot_count += 1
+            cv2.drawContours(valid_mask, [cnt], -1, 255, -1)
+
+    report_text = report_bacteria(spot_count)
+    canvas = build_result_canvas(img, roi, box_coords, valid_mask, spot_count, report_text)
+
+    if save_output_path:
+        ext = os.path.splitext(save_output_path)[1] or ".png"
+        ok, encoded = cv2.imencode(ext, canvas)
+        if ok:
+            encoded.tofile(save_output_path)
+
+    print("-" * 48)
+    print(f"ไฟล์ที่สแกน     : {image_path}")
+    print(f"จำนวนจุดสีเข้ม   : {spot_count}")
+    print(f"รายงานผลแบคทีเรีย : {report_text}")
+    if save_output_path:
+        print(f"บันทึกภาพผลลัพธ์ : {save_output_path}")
+    print("-" * 48)
+
+    if show_window:
+        try:
+            cv2.imshow("Yellow Agar Spot Scanner", canvas)
+            cv2.waitKey(0)
+            cv2.destroyAllWindows()
+        except cv2.error:
+            print("ไม่สามารถเปิดหน้าต่าง GUI บนระบบนี้ได้ แต่บันทึกภาพผลลัพธ์ไว้ให้แล้ว")
+
+    return {
+        "spot_count": spot_count,
+        "report": report_text,
+        "box_px": box_px,
+        "output_image": save_output_path,
+    }
+
+
+if __name__ == "__main__":
+    # โหมดเริ่มต้น:
+    # 1. เว้น image_path="" เพื่อเปิดหน้าต่างเลือกไฟล์ภาพ (หรือใส่พาธไฟล์ตรง ๆ เช่น "test.jpg")
+    # 2. crop_mode="select" เพื่อลากกรอบ 2cm x 5cm ด้วยเมาส์ครั้งแรก แล้วจดพิกัดไปใส่ใน crop_mode="manual"
+    try:
+        scan_image(
+            image_path="",
+            crop_mode="center_ratio",     # เปลี่ยนเป็น "select" เพื่อลากกรอบเอง หรือ "manual" เพื่อใช้ box_px
+            box_px=(100, 100, 200, 500),  # (x, y, กว้าง, สูง) สัดส่วน 2:5
+            dark_threshold=90,
+            min_area_px=3,
+            max_area_px=5000,
+            save_output_path="scan_result.png",
+            show_window=True,
+        )
+    except Exception as exc:
+        print(f"เกิดข้อผิดพลาด: {exc}")
+        sys.exit(1)
