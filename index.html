@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BactScan Pro — TTC-Agar 2cm×5cm Scanner</title>
+  <title>BactScan Pro — Dark Spots on Yellow Agar (2cm×5cm)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,7 +20,6 @@
     .card-soft {
       box-shadow: 0 4px 20px -4px rgba(11, 99, 206, 0.08), 0 1px 4px rgba(15, 23, 42, 0.05);
     }
-    /* กรอบสัดส่วน 2cm * 5cm (กว้าง 2 : สูง 5) */
     .gel-frame-2x5 {
       aspect-ratio: 2 / 5;
     }
@@ -37,11 +36,11 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">BactScan Pro</h1>
-          <p class="text-xs text-slate-500">TTC-Agar Gel Scanner (2cm × 5cm)</p>
+          <p class="text-xs text-slate-500">Dark Spots on Yellow Agar (2cm × 5cm)</p>
         </div>
       </div>
       <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#0b63ce] text-xs font-semibold border border-blue-100">
-        v3.4 2cm×5cm
+        v3.5 Yellow-Dark
       </span>
     </div>
   </header>
@@ -70,7 +69,7 @@
           <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">🗂️</span>
           <span>อัปโหลดหลายไฟล์ (Batch)</span>
         </span>
-        <span class="text-xs text-slate-400">กรอบ 2cm×5cm</span>
+        <span class="text-xs text-slate-400">บนวุ้นเหลือง</span>
       </button>
 
       <button
@@ -92,7 +91,7 @@
           <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">⚙️</span>
           <span>การเทียบมาตรฐาน (Calib)</span>
         </span>
-        <span class="text-xs text-slate-400">ความไว / ขนาดกรอบ</span>
+        <span class="text-xs text-slate-400">ความเข้มตัดวุ้น</span>
       </button>
 
       <button
@@ -111,7 +110,7 @@
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           ระบบพร้อมใช้งาน
         </span>
-        <span>Gel Zone: 2cm × 5cm</span>
+        <span>Dark on Yellow Agar</span>
       </div>
     </section>
 
@@ -120,7 +119,7 @@
       <div class="flex items-start justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-slate-900">ถ่ายรูปสแกนวุ้นขนาด 2cm × 5cm</h2>
-          <p class="text-xs text-slate-500 mt-0.5">วางแผ่นวุ้นในกรอบ 2cm × 5cm แล้วตัดเฉพาะพื้นที่ในกรอบมาวิเคราะห์และแสดงผลในสัดส่วน 2cm × 5cm</p>
+          <p class="text-xs text-slate-500 mt-0.5">นับเฉพาะจุดสีเข้มที่ตัดกับสีเหลืองของวุ้นและเกิดบนวุ้นสีเหลืองเท่านั้น (ทุกจุด = 1 จุด)</p>
         </div>
         <button
           type="button"
@@ -143,23 +142,23 @@
             <div id="lastCardClass" class="text-base font-bold text-[#0b63ce] mt-0.5">-</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70">
-            <div class="text-[11px] text-slate-500">จำนวนจุด (2×5cm)</div>
+            <div class="text-[11px] text-slate-500">จุดสีเข้มบนวุ้น</div>
             <div id="lastCardDots" class="text-base font-bold text-slate-800 mt-0.5">0</div>
           </div>
           <div class="bg-white rounded-xl p-2.5 border border-slate-200/70">
-            <div class="text-[11px] text-slate-500">พื้นที่จุด</div>
+            <div class="text-[11px] text-slate-500">% พื้นที่จุดบนวุ้น</div>
             <div id="lastCardArea" class="text-base font-bold text-slate-800 mt-0.5">0%</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Tab: Batch Upload (2cm x 5cm Gel Frame) -->
+    <!-- Tab: Batch Upload -->
     <section id="tab-batch" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-base font-bold text-slate-900">อัปโหลดหลายรูปพร้อมกัน (กรอบวุ้น 2cm × 5cm)</h2>
-          <p class="text-xs text-slate-500">ตัดและแสดงผลแผ่นวุ้นในสัดส่วน 2cm × 5cm นับทุกจุด (เล็ก/ใหญ่/เข้ม/จาง/สีอื่น = 1 จุด) และส่งออก CSV ได้</p>
+          <h2 class="text-base font-bold text-slate-900">อัปโหลดหลายรูปพร้อมกัน (จุดสีเข้มบนวุ้นสีเหลือง)</h2>
+          <p class="text-xs text-slate-500">แสดงผลวุ้นสัดส่วน 2cm × 5cm นับจุดสีเข้มที่ตัดกับสีเหลืองของวุ้นและอยู่บนวุ้นสีเหลืองเท่านั้น</p>
         </div>
         <div class="flex items-center gap-2">
           <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-[#0b63ce] hover:bg-blue-700 text-white text-xs font-semibold transition">
@@ -183,8 +182,8 @@
               <th class="py-2.5 px-3">วุ้น 2×5cm</th>
               <th class="py-2.5 px-3">ไฟล์</th>
               <th class="py-2.5 px-3">ผลประเมิน</th>
-              <th class="py-2.5 px-3 text-right">จำนวนจุด</th>
-              <th class="py-2.5 px-3 text-right">% พื้นที่</th>
+              <th class="py-2.5 px-3 text-right">จุดสีเข้ม</th>
+              <th class="py-2.5 px-3 text-right">% บนวุ้น</th>
             </tr>
           </thead>
           <tbody id="batchTableBody" class="divide-y divide-slate-100">
@@ -211,11 +210,11 @@
 
     <!-- Tab: Calibration -->
     <section id="tab-calib" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-4">
-      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานความไวการนับจุดและขนาดกรอบสแกน</h2>
+      <h2 class="text-base font-bold text-slate-900">การเทียบมาตรฐานจุดสีเข้มบนวุ้นสีเหลือง</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
         <div>
-          <label class="block text-slate-600 mb-1">ความไวจับจุดในวุ้น (Sensitivity: <span id="sensLabel">24</span>)</label>
-          <input id="sensInput" type="range" min="10" max="70" value="24" class="w-full accent-[#0b63ce]" />
+          <label class="block text-slate-600 mb-1">ความเข้มที่ตัดกับสีเหลืองวุ้น (Dark Contrast: <span id="sensLabel">26</span>)</label>
+          <input id="sensInput" type="range" min="10" max="75" value="26" class="w-full accent-[#0b63ce]" />
         </div>
         <div>
           <label class="block text-slate-600 mb-1">ขนาดจุดขั้นต่ำ (Min Area px: <span id="areaValLabel">1</span>)</label>
@@ -227,18 +226,18 @@
         </div>
       </div>
       <p class="text-xs text-slate-500">
-        กรอบสแกนคงสัดส่วนกว้าง 2 ต่อ สูง 5 (2cm × 5cm) เสมอ และตัดเฉพาะพื้นที่ในกรอบมาวิเคราะห์จุดและแสดงผล
+        นับเฉพาะจุดสีเข้มที่ตัดกับสีเหลืองของวุ้นและอยู่บนวุ้นสีเหลืองเท่านั้น (ลดค่า Dark Contrast หากต้องการจับจุดสีน้ำตาลอ่อน/จางบนวุ้นเหลือง เพิ่มค่าหากต้องการจับเฉพาะจุดเข้มชัด)
       </p>
     </section>
 
     <!-- Tab: Scale Guide -->
     <section id="tab-guide" class="tab-panel hidden bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-soft space-y-3">
-      <h2 class="text-base font-bold text-slate-900">ตารางสเกลอ้างอิงจำนวนจุดในวุ้น (2cm × 5cm)</h2>
+      <h2 class="text-base font-bold text-slate-900">ตารางสเกลอ้างอิงจำนวนจุดสีเข้มบนวุ้นสีเหลือง</h2>
       <div class="overflow-x-auto border border-slate-200 rounded-xl">
         <table class="w-full text-left text-xs sm:text-sm">
           <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
             <tr>
-              <th class="py-2 px-3">จำนวนจุดในวุ้น</th>
+              <th class="py-2 px-3">จำนวนจุดสีเข้มบนวุ้น</th>
               <th class="py-2 px-3">ระดับที่แสดงผล</th>
             </tr>
           </thead>
@@ -285,7 +284,6 @@
         class="w-full h-full object-cover">
       </video>
 
-      <!-- กรอบแสกนวุ้นขนาดสัดส่วน 2cm * 5cm -->
       <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6">
         <div
           id="liveScan2x5Box"
@@ -294,7 +292,7 @@
             2cm × 5cm
           </span>
           <span class="px-2 py-0.5 rounded bg-black/80 text-amber-200 text-[10px] font-medium text-center">
-            วางแผ่นวุ้นในกรอบนี้
+            วางวุ้นสีเหลืองในกรอบนี้
           </span>
         </div>
       </div>
@@ -315,7 +313,7 @@
     <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-slate-200 my-auto">
       <div class="px-5 py-4 bg-[#0b63ce] text-white flex items-center justify-between">
         <div>
-          <div class="text-xs text-blue-100">ผลการวิเคราะห์วุ้นขนาด 2cm × 5cm</div>
+          <div class="text-xs text-blue-100">ผลการวิเคราะห์จุดสีเข้มบนวุ้นสีเหลือง (2cm × 5cm)</div>
           <div id="modalSourceLabel" class="text-base font-bold">TTC-Agar Gel Scan (2cm×5cm)</div>
         </div>
         <button
@@ -330,7 +328,7 @@
         <div class="rounded-2xl bg-blue-50 border border-blue-100 p-4 text-center">
           <div class="text-xs font-medium text-slate-500">ระดับปริมาณเชื้อที่ประเมินได้</div>
           <div id="modalResultClass" class="text-3xl font-extrabold text-[#0b63ce] mt-1">N/D</div>
-          <div id="modalModeSub" class="text-xs text-slate-500 mt-0.5">per ml • กรอบวุ้น 2cm × 5cm</div>
+          <div id="modalModeSub" class="text-xs text-slate-500 mt-0.5">per ml • จุดสีเข้มบนวุ้นเหลือง 2cm × 5cm</div>
         </div>
 
         <!-- แสดงผลวุ้นที่แสกนขนาด 2cm * 5cm -->
@@ -343,11 +341,11 @@
 
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-            <div class="text-[11px] text-slate-500">จำนวนจุด (2×5cm)</div>
+            <div class="text-[11px] text-slate-500">จุดสีเข้มบนวุ้น</div>
             <div id="modalDotsCount" class="text-sm font-bold text-[#0b63ce] mt-0.5">0 จุด</div>
           </div>
           <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-            <div class="text-[11px] text-slate-500">พื้นที่จุดในวุ้น</div>
+            <div class="text-[11px] text-slate-500">% พื้นที่จุดบนวุ้น</div>
             <div id="modalRedArea" class="text-sm font-bold text-slate-900 mt-0.5">0.00%</div>
           </div>
           <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
@@ -389,7 +387,7 @@
     (() => {
       // --- Constants & State ---
       const GEL_ASPECT_RATIO = 2 / 5; // กว้าง 2cm : สูง 5cm
-      let sensitivity = 24;
+      let sensitivity = 26;
       let minSpotArea = 1;
       let frameHeightPct = 56;
 
@@ -467,8 +465,30 @@
         liveScan2x5Box.style.height = `${frameHeightPct}vh`;
       });
 
+      // --- RGB -> HSV ---
+      function rgbToHsv(r, g, b) {
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const d = max - min;
+        let h = 0;
+        if (d !== 0) {
+          if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+          else if (max === g) h = ((b - r) / d + 2) * 60;
+          else h = ((r - g) / d + 4) * 60;
+        }
+        const s = max === 0 ? 0 : (d / max) * 255;
+        const v = max * 255;
+        return { h, s, v };
+      }
+
+      // ตรวจสอบว่าเป็นเนื้อวุ้นสีเหลืองหรือไม่ (โทนเหลือง-อำพันของวุ้น TTC-Agar)
+      function isYellowAgarTone(r, g, b) {
+        const { h, s, v } = rgbToHsv(r, g, b);
+        return h >= 18 && h <= 62 && s >= 30 && v >= 75 && (r + g) > (b * 2.15);
+      }
+
       // --- Crop Exact 2cm * 5cm (2:5 Aspect Ratio) Region ---
-      // ตัดภาพให้มีสัดส่วนกว้าง 2 ต่อ สูง 5 (2cm * 5cm) ตรงตามกรอบแสกนวุ้น
       function cropTo2x5GelCanvas(sourceCanvas, heightFraction = 0.56) {
         const srcW = sourceCanvas.width;
         const srcH = sourceCanvas.height;
@@ -476,7 +496,6 @@
         let cropH = Math.round(srcH * heightFraction);
         let cropW = Math.round(cropH * GEL_ASPECT_RATIO);
 
-        // หากความกว้างเกินภาพ ให้ปรับขนาดลงโดยคงสัดส่วน 2 : 5
         if (cropW > srcW * 0.9) {
           cropW = Math.round(srcW * 0.9);
           cropH = Math.round(cropW / GEL_ASPECT_RATIO);
@@ -488,7 +507,6 @@
         const cropX = Math.max(0, Math.round((srcW - cropW) / 2));
         const cropY = Math.max(0, Math.round((srcH - cropH) / 2));
 
-        // บังคับขนาดแคนวาสผลลัพธ์เป็น 240 x 600 px (สัดส่วน 2cm * 5cm แม่นยำ)
         const outW = 240;
         const outH = 600;
         const gelCanvas = document.createElement("canvas");
@@ -518,9 +536,8 @@
         return { label: "10^7", hint: "1200–1500 จุด" };
       }
 
-      // --- Count All Spots Inside 2cm * 5cm Gel ---
-      // นับทุกจุด (เล็ก/ใหญ่/สีเข้ม/จาง/สีอื่น = 1 จุดเท่ากัน) ภายในกรอบวุ้น 2cm * 5cm
-      function analyze2x5GelCanvas(gelCanvas) {
+      // --- Count ONLY Dark Spots Contrasting Against & Located ON Yellow Agar ---
+      function analyzeDarkSpotsOnYellowAgar(gelCanvas) {
         const w = gelCanvas.width;
         const h = gelCanvas.height;
         const ctx = gelCanvas.getContext("2d");
@@ -528,46 +545,80 @@
         const data = imgData.data;
         const totalPixels = w * h;
 
-        const rList = [];
-        const gList = [];
-        const bList = [];
-        const step = Math.max(1, Math.floor(totalPixels / 6000));
-        for (let i = 0; i < totalPixels; i += step) {
-          const idx = i * 4;
-          rList.push(data[idx]);
-          gList.push(data[idx + 1]);
-          bList.push(data[idx + 2]);
-        }
-        rList.sort((a, b) => a - b);
-        gList.sort((a, b) => a - b);
-        bList.sort((a, b) => a - b);
-        const mid = Math.floor(rList.length / 2);
-        const bgR = rList[mid] || 210;
-        const bgG = gList[mid] || 180;
-        const bgB = bList[mid] || 100;
-
-        const mask = new Uint8Array(totalPixels);
-        let spotPixels = 0;
+        // 1. ระบุโซนที่เป็นวุ้นสีเหลืองและคำนวณความสว่างเฉลี่ยของวุ้นสีเหลือง
+        const yellowMask = new Uint8Array(totalPixels);
+        const yellowLumaList = [];
+        let yellowPixelCount = 0;
 
         for (let i = 0; i < totalPixels; i++) {
           const idx = i * 4;
-          const dr = Math.abs(data[idx] - bgR);
-          const dg = Math.abs(data[idx + 1] - bgG);
-          const db = Math.abs(data[idx + 2] - bgB);
-          const diff = (dr + dg + db) / 3;
+          const r = data[idx];
+          const g = data[idx + 1];
+          const b = data[idx + 2];
 
-          if (diff >= sensitivity) {
-            mask[i] = 1;
-            spotPixels++;
+          if (isYellowAgarTone(r, g, b)) {
+            yellowMask[i] = 1;
+            yellowPixelCount++;
+            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+            yellowLumaList.push(luma);
           }
         }
 
+        // ค่าความสว่างอ้างอิงของวุ้นสีเหลือง (ใช้เปอร์เซ็นไทล์ที่ 60 เพื่อไม่ให้จุดเข้มดึงค่าเฉลี่ยลง)
+        let yellowRefLuma = 175;
+        if (yellowLumaList.length > 0) {
+          yellowLumaList.sort((a, b) => a - b);
+          yellowRefLuma = yellowLumaList[Math.floor(yellowLumaList.length * 0.6)] || 175;
+        }
+
+        // 2. หาจุดสีเข้มที่ตัดกับสีเหลืองของวุ้น และต้องเกิดอยู่บนวุ้นสีเหลืองเท่านั้น
+        // พิกเซลจุดต้อง: (a) มืด/เข้มกว่าสีเหลืองของวุ้นอย่างน้อย sensitivity และ (b) อยู่บนหรือติดกับพิกเซลวุ้นสีเหลืองโดยตรง
+        const darkSpotMask = new Uint8Array(totalPixels);
+        let spotPixels = 0;
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const i = y * w + x;
+            const idx = i * 4;
+            const r = data[idx];
+            const g = data[idx + 1];
+            const b = data[idx + 2];
+            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+
+            const isDarkerThanYellowAgar = (yellowRefLuma - luma) >= sensitivity;
+            if (!isDarkerThanYellowAgar) continue;
+
+            // ตรวจว่าพิกเซลนี้อยู่บนวุ้นสีเหลือง หรือมีเพื่อนบ้านใกล้เคียงเป็นวุ้นสีเหลือง (กรณีขอบจุดเข้มที่ตัดกับวุ้น)
+            let touchesYellowAgar = yellowMask[i] === 1;
+            if (!touchesYellowAgar) {
+              for (let dy = -2; dy <= 2 && !touchesYellowAgar; dy++) {
+                const ny = y + dy;
+                if (ny < 0 || ny >= h) continue;
+                for (let dx = -2; dx <= 2; dx++) {
+                  const nx = x + dx;
+                  if (nx < 0 || nx >= w) continue;
+                  if (yellowMask[ny * w + nx] === 1) {
+                    touchesYellowAgar = true;
+                    break;
+                  }
+                }
+              }
+            }
+
+            if (touchesYellowAgar) {
+              darkSpotMask[i] = 1;
+              spotPixels++;
+            }
+          }
+        }
+
+        // 3. นับจำนวนจุดสีเข้ม: ทุกกลุ่มจุดที่พบ (เล็กหรือใหญ่) นับเป็น "1 จุด" เท่ากันหมด
         const visited = new Uint8Array(totalPixels);
         const boxes = [];
         let dotCount = 0;
 
         for (let start = 0; start < totalPixels; start++) {
-          if (mask[start] === 1 && visited[start] === 0) {
+          if (darkSpotMask[start] === 1 && visited[start] === 0) {
             const queue = [start];
             visited[start] = 1;
             let area = 0;
@@ -585,19 +636,19 @@
 
               if (cx > 0) {
                 const n = curr - 1;
-                if (mask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
+                if (darkSpotMask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
               }
               if (cx < w - 1) {
                 const n = curr + 1;
-                if (mask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
+                if (darkSpotMask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
               }
               if (cy > 0) {
                 const n = curr - w;
-                if (mask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
+                if (darkSpotMask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
               }
               if (cy < h - 1) {
                 const n = curr + w;
-                if (mask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
+                if (darkSpotMask[n] === 1 && visited[n] === 0) { visited[n] = 1; queue.push(n); }
               }
             }
 
@@ -608,7 +659,8 @@
           }
         }
 
-        const spotRatio = totalPixels > 0 ? spotPixels / totalPixels : 0;
+        const denom = yellowPixelCount > 0 ? yellowPixelCount : totalPixels;
+        const spotRatio = denom > 0 ? spotPixels / denom : 0;
         const classified = classifyByExactDotScale(dotCount);
 
         const outCanvas = document.createElement("canvas");
@@ -679,14 +731,14 @@
         closeFullscreenCamera();
 
         const gel2x5Canvas = cropTo2x5GelCanvas(snapCanvas, frameHeightPct / 100);
-        const analysis = analyze2x5GelCanvas(gel2x5Canvas);
+        const analysis = analyzeDarkSpotsOnYellowAgar(gel2x5Canvas);
         const nowText = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
         latestScanRecord = {
           id: Date.now(),
           time: nowText,
           sourceTitle: "TTC-Agar Gel Scan (2cm×5cm)",
-          modeLabel: "กรอบวุ้น 2cm × 5cm",
+          modeLabel: "จุดสีเข้มบนวุ้นเหลือง 2cm × 5cm",
           concentrationClass: analysis.concentrationClass,
           dotCount: analysis.dotCount,
           redAreaPercent: analysis.redAreaPercent,
@@ -700,7 +752,7 @@
 
       function renderResultModal(analysis, record) {
         modalSourceLabel.textContent = record.sourceTitle || "TTC-Agar Gel Scan (2cm×5cm)";
-        modalModeSub.textContent = `per ml • ${record.modeLabel || "กรอบวุ้น 2cm × 5cm"}`;
+        modalModeSub.textContent = `per ml • ${record.modeLabel || "จุดสีเข้มบนวุ้นเหลือง 2cm × 5cm"}`;
         modalResultClass.textContent = record.concentrationClass;
         modalDotsCount.textContent = `${record.dotCount} จุด`;
         modalRedArea.textContent = `${record.redAreaPercent}%`;
@@ -740,14 +792,14 @@
           <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
             <div>
               <div class="font-bold text-[#0b63ce]">${item.concentrationClass} <span class="text-xs font-normal text-slate-500">per ml</span></div>
-              <div class="text-xs text-slate-500">เวลา ${item.time} • จุด (2×5cm): ${item.dotCount} • พื้นที่จุด: ${item.redAreaPercent}%</div>
+              <div class="text-xs text-slate-500">เวลา ${item.time} • จุดสีเข้มบนวุ้น: ${item.dotCount} • พื้นที่: ${item.redAreaPercent}%</div>
               ${item.note ? `<div class="text-xs text-slate-700 mt-0.5">หมายเหตุ: ${item.note}</div>` : ""}
             </div>
           </div>
         `).join("");
       }
 
-      // --- Batch Processing (2cm * 5cm Gel Frame) ---
+      // --- Batch Processing ---
       batchFileInput.addEventListener("change", async (e) => {
         const files = Array.from(e.target.files || []);
         if (files.length === 0) return;
@@ -763,7 +815,7 @@
           fullCanvas.getContext("2d").drawImage(img, 0, 0);
 
           const gel2x5Canvas = cropTo2x5GelCanvas(fullCanvas, 0.72);
-          const res = analyze2x5GelCanvas(gel2x5Canvas);
+          const res = analyzeDarkSpotsOnYellowAgar(gel2x5Canvas);
           const thumbUrl = res.annotatedCanvas.toDataURL("image/jpeg", 0.85);
 
           batchResults.push({
@@ -775,7 +827,7 @@
             thumbUrl,
             analysis: {
               ...res,
-              modeLabel: "กรอบวุ้น 2cm × 5cm (อัปโหลดไฟล์)"
+              modeLabel: "จุดสีเข้มบนวุ้นเหลือง 2cm × 5cm"
             }
           });
         }
@@ -835,7 +887,7 @@
 
       exportCsvBtn.addEventListener("click", () => {
         if (batchResults.length === 0) return;
-        const header = "File Name,Estimated Concentration (per ml),Detected Dots (2cm x 5cm),Spot Area (%)\n";
+        const header = "File Name,Estimated Concentration (per ml),Dark Spots on Yellow Agar,Spot Area on Yellow Agar (%)\n";
         const rows = batchResults.map((r) =>
           `"${r.fileName.replace(/"/g, '""')}","${r.concentrationClass}",${r.dotCount},${r.redAreaPercent}`
         ).join("\n");
@@ -843,7 +895,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `ttc-agar-2x5cm-${Date.now()}.csv`;
+        a.download = `ttc-agar-yellow-dark-${Date.now()}.csv`;
         a.click();
         URL.revokeObjectURL(url);
       });
@@ -871,7 +923,7 @@
       reopenLastResultBtn.addEventListener("click", () => {
         if (!latestScanRecord) return;
         modalSourceLabel.textContent = latestScanRecord.sourceTitle || "TTC-Agar Gel Scan (2cm×5cm)";
-        modalModeSub.textContent = `per ml • ${latestScanRecord.modeLabel || "กรอบวุ้น 2cm × 5cm"}`;
+        modalModeSub.textContent = `per ml • ${latestScanRecord.modeLabel || "จุดสีเข้มบนวุ้นเหลือง 2cm × 5cm"}`;
         modalResultClass.textContent = latestScanRecord.concentrationClass;
         modalDotsCount.textContent = `${latestScanRecord.dotCount} จุด`;
         modalRedArea.textContent = `${latestScanRecord.redAreaPercent}%`;
