@@ -3,832 +3,613 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>สแกนนับจุดสีเข้มบนวุ้นสีเหลือง (2cm x 5cm)</title>
+  <title>สแกนจุดสีเข้มบนวุ้นสีเหลือง (โหมดสแกนบาร์โค้ด 2cm x 5cm)</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #0b1220;
+      --bg: #090d16;
+      --panel: #111827;
+      --panel-2: #060911;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #facc15;
-      --accent-2: #22c55e;
-      --border: #334155;
+      --laser: #ef4444;
+      --frame: #facc15;
+      --ok: #22c55e;
+      --border: #1f2937;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
     }
 
     header {
-      padding: 18px 24px;
+      padding: 14px 20px;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
     header h1 {
       margin: 0;
-      font-size: 1.2rem;
+      font-size: 1.1rem;
     }
 
     header p {
-      margin: 4px 0 0;
+      margin: 2px 0 0;
+      font-size: 0.85rem;
       color: var(--muted);
-      font-size: 0.9rem;
     }
 
-    .container {
-      max-width: 1280px;
+    .app {
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 20px 24px 40px;
+      padding: 18px 20px 36px;
       display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 20px;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: 18px;
     }
 
-    @media (max-width: 960px) {
-      .container {
-        grid-template-columns: 1fr;
-      }
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
     }
 
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px;
+      padding: 14px;
     }
 
-    .card + .card {
-      margin-top: 16px;
-    }
-
-    .card h2 {
-      margin: 0 0 12px;
-      font-size: 1rem;
-      color: var(--accent);
-    }
-
-    .dropzone {
-      border: 2px dashed var(--border);
-      border-radius: 10px;
-      padding: 16px;
-      text-align: center;
-      background: var(--panel-2);
-      cursor: pointer;
-      transition: border-color 0.2s, background 0.2s;
-    }
-
-    .dropzone.dragover {
-      border-color: var(--accent);
-      background: rgba(250, 204, 21, 0.08);
-    }
-
-    .dropzone input[type="file"] {
-      display: none;
-    }
-
-    .control {
-      margin-top: 12px;
-    }
-
-    .control label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.88rem;
-      margin-bottom: 4px;
-      color: #e2e8f0;
-    }
-
-    .control input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-    }
-
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 12px;
-      font-size: 0.9rem;
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 10px;
-      margin-top: 16px;
-      flex-wrap: wrap;
-    }
-
-    button {
-      border: none;
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 0.92rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #111827;
-      flex: 1;
-    }
-
-    .btn-secondary {
-      background: #334155;
-      color: var(--text);
-    }
-
-    .btn-success {
-      background: var(--accent-2);
-      color: #052e16;
-    }
-
-    .result-banner {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    @media (max-width: 640px) {
-      .result-banner {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .stat {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-    }
-
-    .stat .label {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .stat .value {
-      font-size: 1.4rem;
-      font-weight: 700;
-      margin-top: 2px;
-      color: var(--accent);
-    }
-
-    .stat .value.report-val {
-      color: #4ade80;
-    }
-
-    .stage-wrap {
+    .scanner-stage {
       position: relative;
-      display: inline-block;
-      max-width: 100%;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #000;
       border-radius: 10px;
       overflow: hidden;
-      user-select: none;
+      border: 1px solid var(--border);
     }
 
-    canvas#sourceCanvas {
-      display: block;
-      max-width: 100%;
-      height: auto;
-    }
-
-    .scan-box {
+    video, canvas#liveOverlay {
       position: absolute;
-      border: 2px solid #facc15;
-      background: rgba(250, 204, 21, 0.14);
-      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.45);
-      cursor: move;
-      touch-action: none;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
-    .scan-box-tag {
+    /* กรอบสแกนสัดส่วน 2cm x 5cm (กว้าง : สูง = 2 : 5) */
+    .barcode-window {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 120px;
+      height: 300px;
+      transform: translate(-50%, -50%);
+      border: 2px solid var(--frame);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.52);
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    .barcode-window::before {
+      content: "SCAN 2cm × 5cm";
       position: absolute;
       top: -24px;
-      left: -2px;
-      background: #facc15;
-      color: #0f172a;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--frame);
+      color: #090d16;
       font-size: 0.72rem;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 4px 4px 0 0;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 4px;
       white-space: nowrap;
     }
 
-    .resize-handle {
+    .laser-line {
       position: absolute;
-      right: -6px;
-      bottom: -6px;
-      width: 14px;
-      height: 14px;
-      background: #facc15;
-      border: 2px solid #0f172a;
-      border-radius: 3px;
-      cursor: nwse-resize;
+      left: 4px;
+      right: 4px;
+      height: 2px;
+      background: var(--laser);
+      box-shadow: 0 0 10px var(--laser), 0 0 20px var(--laser);
+      animation: scanSweep 1.8s ease-in-out infinite;
     }
 
-    .output-grid {
-      margin-top: 18px;
+    @keyframes scanSweep {
+      0%   { top: 8px; opacity: 0.85; }
+      50%  { top: calc(100% - 10px); opacity: 1; }
+      100% { top: 8px; opacity: 0.85; }
+    }
+
+    .controls {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-start { background: #2563eb; color: #fff; }
+    .btn-scan  { background: var(--frame); color: #090d16; flex: 1; min-width: 140px; }
+    .btn-auto  { background: #1e293b; color: #e2e8f0; border: 1px solid var(--border); }
+    .btn-auto.active { background: #16a34a; color: #fff; border-color: #16a34a; }
+
+    .sliders {
+      margin-top: 12px;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 16px;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
     }
 
-    @media (max-width: 760px) {
-      .output-grid {
-        grid-template-columns: 1fr;
-      }
+    .sliders label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
     }
 
-    .output-box {
+    .sliders input[type="range"] {
+      width: 100%;
+      accent-color: var(--frame);
+    }
+
+    .result-box {
       background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
     }
 
-    .output-box h3 {
-      margin: 0 0 8px;
-      font-size: 0.9rem;
-      color: #cbd5e1;
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
     }
 
-    .output-box canvas {
-      width: 100%;
-      height: auto;
-      display: block;
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .metric .k { font-size: 0.78rem; color: var(--muted); }
+    .metric .v { font-size: 1.45rem; font-weight: 800; color: var(--frame); margin-top: 2px; }
+    .metric .v.res { color: #4ade80; }
+
+    .snap-wrap {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    canvas#snapCanvas {
+      background: #000;
       border-radius: 6px;
-      background: #020617;
+      border: 1px solid var(--border);
+      max-height: 220px;
+      width: auto;
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.85rem;
-    }
-
-    th, td {
-      padding: 6px 8px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-    }
-
-    th {
+    .status-msg {
+      margin-top: 8px;
+      font-size: 0.82rem;
       color: var(--muted);
-      font-weight: 600;
+      min-height: 1.2em;
     }
 
-    tr.active-row {
-      background: rgba(74, 222, 128, 0.14);
-      font-weight: 700;
+    .beep-flash {
+      animation: flashBorder 0.25s ease;
+    }
+
+    @keyframes flashBorder {
+      0%   { box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.9), 0 0 0 9999px rgba(0, 0, 0, 0.52); }
+      100% { box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.52); }
     }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>สแกนนับจุดสีเข้มบนวุ้นสีเหลือง (กรอบสแกน 2cm × 5cm)</h1>
-      <p>ลากกรอบสัดส่วน 2:5 บนภาพเพื่อกำหนดพื้นที่สแกน แล้วกดสแกนเพื่อดูผลทันที</p>
+      <h1>สแกนจุดสีเข้มบนวุ้นสีเหลือง (สไตล์สแกนบาร์โค้ด)</h1>
+      <p>เล็งกรอบ 2cm × 5cm ให้ตรงจุดบนวุ้นสีเหลือง แล้วกดสแกนหรือเปิดโหมดสแกนอัตโนมัติ</p>
     </div>
   </header>
 
-  <div class="container">
-    <div>
-      <div class="card">
-        <h2>1. เลือกไฟล์ภาพวุ้นสีเหลือง</h2>
-        <label class="dropzone" id="dropzone" for="fileInput">
-          <div><strong>คลิกเพื่อเลือกภาพ</strong> หรือลากไฟล์ภาพมาวางที่นี่</div>
-          <div style="font-size: 0.8rem; color: var(--muted); margin-top: 4px;">รองรับ JPG, PNG, WEBP</div>
-          <input type="file" id="fileInput" accept="image/*" />
-        </label>
-
-        <div class="control">
-          <label>
-            <span>ขนาดกรอบสแกน (สัดส่วน 2 : 5)</span>
-            <span id="boxSizeLabel">120 × 300 px</span>
-          </label>
-          <input type="range" id="boxScaleSlider" min="40" max="500" value="120" step="4" />
-        </div>
-
-        <div class="control">
-          <label>
-            <span>เกณฑ์ความเข้มของจุด (ยิ่งน้อยยิ่งต้องเข้มมาก)</span>
-            <span id="darkThreshVal">95</span>
-          </label>
-          <input type="range" id="darkThreshSlider" min="20" max="180" value="95" />
-        </div>
-
-        <div class="control">
-          <label>
-            <span>ขนาดจุดขั้นต่ำ (พิกเซล)</span>
-            <span id="minAreaVal">3</span>
-          </label>
-          <input type="range" id="minAreaSlider" min="1" max="50" value="3" />
-        </div>
-
-        <div class="control">
-          <label>
-            <span>ขนาดจุดสูงสุด (พิกเซล)</span>
-            <span id="maxAreaVal">3000</span>
-          </label>
-          <input type="range" id="maxAreaSlider" min="100" max="15000" value="3000" step="50" />
-        </div>
-
-        <label class="checkbox-row">
-          <input type="checkbox" id="filterYellowCheck" checked />
-          <span>กรองเฉพาะบริเวณวุ้นสีเหลือง</span>
-        </label>
-
-        <div class="btn-row">
-          <button class="btn-primary" id="scanBtn">สแกนนับจุด</button>
-          <button class="btn-secondary" id="centerBoxBtn" type="button">จัดกรอบกึ่งกลาง</button>
+  <div class="app">
+    <div class="card">
+      <div class="scanner-stage" id="scannerStage">
+        <video id="video" playsinline autoplay muted></video>
+        <canvas id="liveOverlay"></canvas>
+        <div class="barcode-window" id="barcodeWindow">
+          <div class="laser-line"></div>
         </div>
       </div>
 
-      <div class="card">
-        <h2>เกณฑ์การรายงานผลแบคทีเรีย</h2>
-        <table id="criteriaTable">
-          <thead>
-            <tr>
-              <th>จำนวนจุด</th>
-              <th>รายงานผล</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr data-rule="0"><td>0 จุด</td><td>N/D</td></tr>
-            <tr data-rule="lt12"><td>&lt; 12 จุด</td><td>&lt;10^3</td></tr>
-            <tr data-rule="eq12"><td>12 จุด</td><td>10^3</td></tr>
-            <tr data-rule="lt47"><td>&lt; 47 จุด</td><td>&lt;10^4</td></tr>
-            <tr data-rule="eq47"><td>47 จุด</td><td>10^4</td></tr>
-            <tr data-rule="lt235"><td>&lt; 235 จุด</td><td>&lt;10^5</td></tr>
-            <tr data-rule="235_245"><td>235 ถึง 245 จุด</td><td>10^5</td></tr>
-            <tr data-rule="lt530"><td>&lt; 530 จุด</td><td>&lt;10^6</td></tr>
-            <tr data-rule="530_570"><td>530 ถึง 570 จุด</td><td>10^6</td></tr>
-            <tr data-rule="lt1200"><td>&lt; 1200 จุด</td><td>&lt;10^7</td></tr>
-            <tr data-rule="1200_1500"><td>1200 ถึง 1500 จุด</td><td>10^7</td></tr>
-          </tbody>
-        </table>
+      <div class="controls">
+        <select id="cameraSelect" title="เลือกกล้อง">
+          <option value="">กล้องเริ่มต้น</option>
+        </select>
+        <button class="btn-start" id="startCamBtn" type="button">เปิดกล้อง</button>
+        <button class="btn-scan" id="scanNowBtn" type="button">สแกนทันที</button>
+        <button class="btn-auto" id="autoScanBtn" type="button">ออโต้สแกน: ปิด</button>
       </div>
+
+      <div class="sliders">
+        <div>
+          <label><span>ความเข้มจุด</span><span id="threshLabel">90</span></label>
+          <input type="range" id="threshSlider" min="30" max="170" value="90" />
+        </div>
+        <div>
+          <label><span>ขนาดจุดขั้นต่ำ (px)</span><span id="minAreaLabel">3</span></label>
+          <input type="range" id="minAreaSlider" min="1" max="40" value="3" />
+        </div>
+      </div>
+
+      <div class="status-msg" id="statusMsg">กด "เปิดกล้อง" เพื่อเริ่มสแกนแบบบาร์โค้ด</div>
     </div>
 
-    <div>
-      <div class="card">
-        <div class="result-banner">
-          <div class="stat">
-            <div class="label">จำนวนจุดสีเข้มที่นับได้</div>
-            <div class="value" id="spotCountDisplay">-</div>
+    <div class="card">
+      <div class="result-box">
+        <div class="result-grid">
+          <div class="metric">
+            <div class="k">จำนวนจุดสีเข้ม</div>
+            <div class="v" id="spotCountText">-</div>
           </div>
-          <div class="stat">
-            <div class="label">รายงานผลแบคทีเรีย</div>
-            <div class="value report-val" id="reportDisplay">รอการสแกน</div>
-          </div>
-          <div class="stat">
-            <div class="label">พื้นที่สแกน</div>
-            <div class="value" style="font-size: 1.05rem; color: #e2e8f0;">2 cm × 5 cm (2:5)</div>
+          <div class="metric">
+            <div class="k">รายงานผลแบคทีเรีย</div>
+            <div class="v res" id="reportText">รอสแกน</div>
           </div>
         </div>
+      </div>
 
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-          <span style="font-size:0.9rem; color:var(--muted);">ภาพต้นฉบับและกรอบสแกน (ลากกรอบเพื่อย้าย หรือลากมุมขวาล่างเพื่อปรับขนาด)</span>
-          <button class="btn-success" id="downloadBtn" type="button">บันทึกภาพผลลัพธ์</button>
-        </div>
-
-        <div class="stage-wrap" id="stageWrap">
-          <canvas id="sourceCanvas" width="640" height="420"></canvas>
-          <div class="scan-box" id="scanBox">
-            <div class="scan-box-tag">2cm × 5cm</div>
-            <div class="resize-handle" id="resizeHandle"></div>
-          </div>
-        </div>
-
-        <div class="output-grid">
-          <div class="output-box">
-            <h3>ผลตรวจจับจุดบนพื้นที่สแกน (2cm × 5cm)</h3>
-            <canvas id="roiResultCanvas" width="200" height="500"></canvas>
-          </div>
-          <div class="output-box">
-            <h3>ภาพสรุปผลหลังสแกน</h3>
-            <canvas id="summaryCanvas" width="480" height="420"></canvas>
-          </div>
+      <div class="snap-wrap">
+        <canvas id="snapCanvas" width="120" height="300"></canvas>
+        <div style="font-size: 0.85rem; color: var(--muted);">
+          <div style="color: var(--text); font-weight: 700; margin-bottom: 6px;">ภาพในช่องสแกน 2cm × 5cm</div>
+          <div>วงกลมสีเขียว = จุดที่นับได้</div>
+          <div id="lastTimeText" style="margin-top: 8px;">ยังไม่มีการสแกน</div>
         </div>
       </div>
     </div>
   </div>
 
+  <canvas id="workCanvas" style="display:none;"></canvas>
+
   <script>
-    const fileInput = document.getElementById("fileInput");
-    const dropzone = document.getElementById("dropzone");
-    const sourceCanvas = document.getElementById("sourceCanvas");
-    const srcCtx = sourceCanvas.getContext("2d");
-    const stageWrap = document.getElementById("stageWrap");
-    const scanBox = document.getElementById("scanBox");
-    const resizeHandle = document.getElementById("resizeHandle");
+    const video = document.getElementById("video");
+    const startCamBtn = document.getElementById("startCamBtn");
+    const scanNowBtn = document.getElementById("scanNowBtn");
+    const autoScanBtn = document.getElementById("autoScanBtn");
+    const cameraSelect = document.getElementById("cameraSelect");
+    const barcodeWindow = document.getElementById("barcodeWindow");
+    const scannerStage = document.getElementById("scannerStage");
+    const statusMsg = document.getElementById("statusMsg");
 
-    const boxScaleSlider = document.getElementById("boxScaleSlider");
-    const boxSizeLabel = document.getElementById("boxSizeLabel");
-    const darkThreshSlider = document.getElementById("darkThreshSlider");
-    const darkThreshVal = document.getElementById("darkThreshVal");
+    const threshSlider = document.getElementById("threshSlider");
+    const threshLabel = document.getElementById("threshLabel");
     const minAreaSlider = document.getElementById("minAreaSlider");
-    const minAreaVal = document.getElementById("minAreaVal");
-    const maxAreaSlider = document.getElementById("maxAreaSlider");
-    const maxAreaVal = document.getElementById("maxAreaVal");
-    const filterYellowCheck = document.getElementById("filterYellowCheck");
+    const minAreaLabel = document.getElementById("minAreaLabel");
 
-    const scanBtn = document.getElementById("scanBtn");
-    const centerBoxBtn = document.getElementById("centerBoxBtn");
-    const downloadBtn = document.getElementById("downloadBtn");
+    const spotCountText = document.getElementById("spotCountText");
+    const reportText = document.getElementById("reportText");
+    const snapCanvas = document.getElementById("snapCanvas");
+    const workCanvas = document.getElementById("workCanvas");
+    const lastTimeText = document.getElementById("lastTimeText");
 
-    const spotCountDisplay = document.getElementById("spotCountDisplay");
-    const reportDisplay = document.getElementById("reportDisplay");
-    const roiResultCanvas = document.getElementById("roiResultCanvas");
-    const summaryCanvas = document.getElementById("summaryCanvas");
+    let stream = null;
+    let autoTimer = null;
+    let autoEnabled = false;
+    let prevFrameSmall = null;
 
-    let loadedImg = null;
-    let boxState = { x: 240, y: 55, w: 120, h: 300 }; // สัดส่วน 2 : 5
-    let dragState = null;
-
-    function interpretBacteria(count) {
-      if (count === 0) return { label: "N/D", rule: "0" };
-      if (count < 12) return { label: "<10^3", rule: "lt12" };
-      if (count === 12) return { label: "10^3", rule: "eq12" };
-      if (count < 47) return { label: "<10^4", rule: "lt47" };
-      if (count === 47) return { label: "10^4", rule: "eq47" };
-      if (count < 235) return { label: "<10^5", rule: "lt235" };
-      if (count <= 245) return { label: "10^5", rule: "235_245" };
-      if (count < 530) return { label: "<10^6", rule: "lt530" };
-      if (count <= 570) return { label: "10^6", rule: "530_570" };
-      if (count < 1200) return { label: "<10^7", rule: "lt1200" };
-      if (count <= 1500) return { label: "10^7", rule: "1200_1500" };
-      return { label: `>10^7 (${count} จุด)`, rule: null };
+    function reportBacteria(count) {
+      if (count === 0) return "N/D";
+      if (count < 12) return "<10^3";
+      if (count === 12) return "10^3";
+      if (count < 47) return "<10^4";
+      if (count === 47) return "10^4";
+      if (count < 235) return "<10^5";
+      if (count <= 245) return "10^5";
+      if (count < 530) return "<10^6";
+      if (count <= 570) return "10^6";
+      if (count < 1200) return "<10^7";
+      if (count <= 1500) return "10^7";
+      return `>10^7 (${count})`;
     }
 
-    function highlightRule(ruleKey) {
-      document.querySelectorAll("#criteriaTable tbody tr").forEach((tr) => {
-        tr.classList.toggle("active-row", ruleKey && tr.dataset.rule === ruleKey);
+    function playScanBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 1760;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.09);
+      } catch (_) {}
+
+      barcodeWindow.classList.remove("beep-flash");
+      void barcodeWindow.offsetWidth;
+      barcodeWindow.classList.add("beep-flash");
+    }
+
+    function layoutBarcodeWindow() {
+      const stageW = scannerStage.clientWidth;
+      const stageH = scannerStage.clientHeight;
+      // สัดส่วน 2cm x 5cm (กว้าง : สูง = 2 : 5)
+      let winW = Math.round(stageW * 0.22);
+      let winH = Math.round(winW * 2.5);
+      if (winH > stageH * 0.78) {
+        winH = Math.round(stageH * 0.78);
+        winW = Math.round(winH * 0.4);
+      }
+      barcodeWindow.style.width = `${winW}px`;
+      barcodeWindow.style.height = `${winH}px`;
+    }
+
+    async function listCameras() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cams = devices.filter((d) => d.kind === "videoinput");
+      cameraSelect.innerHTML = "";
+      cams.forEach((cam, idx) => {
+        const opt = document.createElement("option");
+        opt.value = cam.deviceId;
+        opt.textContent = cam.label || `กล้องที่ ${idx + 1}`;
+        cameraSelect.appendChild(opt);
       });
     }
 
-    function syncBoxUI() {
-      const cw = sourceCanvas.width;
-      const ch = sourceCanvas.height;
-      boxState.w = Math.max(24, Math.min(boxState.w, cw, Math.floor(ch * 0.4)));
-      boxState.h = Math.round(boxState.w * 2.5);
-      if (boxState.h > ch) {
-        boxState.h = ch;
-        boxState.w = Math.max(24, Math.round(boxState.h * 0.4));
-      }
-      boxState.x = Math.max(0, Math.min(boxState.x, cw - boxState.w));
-      boxState.y = Math.max(0, Math.min(boxState.y, ch - boxState.h));
-
-      const rect = sourceCanvas.getBoundingClientRect();
-      const scaleX = rect.width / cw;
-      const scaleY = rect.height / ch;
-
-      scanBox.style.left = `${boxState.x * scaleX}px`;
-      scanBox.style.top = `${boxState.y * scaleY}px`;
-      scanBox.style.width = `${boxState.w * scaleX}px`;
-      scanBox.style.height = `${boxState.h * scaleY}px`;
-
-      boxScaleSlider.value = boxState.w;
-      boxSizeLabel.textContent = `${boxState.w} × ${boxState.h} px`;
-    }
-
-    function drawSampleYellowAgar() {
-      const w = 640;
-      const h = 420;
-      sourceCanvas.width = w;
-      sourceCanvas.height = h;
-
-      // พื้นหลังโต๊ะแล็บเข้ม
-      srcCtx.fillStyle = "#1e293b";
-      srcCtx.fillRect(0, 0, w, h);
-
-      // วุ้นสีเหลืองตรงกลาง
-      const grad = srcCtx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, "#fde047");
-      grad.addColorStop(0.5, "#facc15");
-      grad.addColorStop(1, "#eab308");
-      srcCtx.fillStyle = grad;
-      srcCtx.beginPath();
-      srcCtx.roundRect(140, 25, 360, 370, 24);
-      srcCtx.fill();
-
-      // จุดสีเข้มจำลอง
-      const spots = [
-        [285, 110, 4], [305, 135, 3], [275, 165, 5], [320, 190, 4],
-        [290, 220, 3], [310, 255, 6], [280, 285, 4], [315, 315, 3]
-      ];
-      srcCtx.fillStyle = "#291806";
-      for (const [sx, sy, sr] of spots) {
-        srcCtx.beginPath();
-        srcCtx.arc(sx, sy, sr, 0, Math.PI * 2);
-        srcCtx.fill();
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusMsg.textContent = "เบราว์เซอร์นี้ไม่รองรับกล้อง หรือไม่ได้เปิดผ่าน HTTPS / localhost";
+        return;
       }
 
-      loadedImg = null;
-      boxState = { x: 260, y: 60, w: 120, h: 300 };
-      syncBoxUI();
-    }
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+      }
 
-    function loadImageFile(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          loadedImg = img;
-          const maxW = 760;
-          const maxH = 540;
-          const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
-          sourceCanvas.width = Math.max(100, Math.round(img.width * ratio));
-          sourceCanvas.height = Math.max(100, Math.round(img.height * ratio));
-          srcCtx.drawImage(img, 0, 0, sourceCanvas.width, sourceCanvas.height);
-
-          const initW = Math.max(40, Math.round(sourceCanvas.width * 0.2));
-          boxState = {
-            x: Math.round((sourceCanvas.width - initW) / 2),
-            y: Math.round((sourceCanvas.height - initW * 2.5) / 2),
-            w: initW,
-            h: Math.round(initW * 2.5)
-          };
-          syncBoxUI();
-          runScan();
-        };
-        img.src = e.target.result;
+      const selectedId = cameraSelect.value;
+      const constraints = {
+        video: selectedId
+          ? { deviceId: { exact: selectedId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+          : { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
       };
-      reader.readAsDataURL(file);
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = stream;
+        await video.play();
+        await listCameras();
+        layoutBarcodeWindow();
+        statusMsg.textContent = "กล้องพร้อมแล้ว เล็งกรอบ 2cm × 5cm แล้วกด 'สแกนทันที'";
+      } catch (err) {
+        statusMsg.textContent = `เปิดกล้องไม่ได้: ${err.message}`;
+      }
     }
 
-    function isYellowPixel(r, g, b) {
-      // โทนสีเหลืองบนวุ้น: R สูง, G สูงใกล้เคียงหรือต่ำกว่า R เล็กน้อย, B ต่ำกว่ามาก
-      return r > 110 && g > 95 && b < Math.min(r, g) * 0.72 && (r - b) > 35;
+    function isYellow(r, g, b) {
+      return r > 105 && g > 90 && b < Math.min(r, g) * 0.75 && (r - b) > 30;
     }
 
-    function runScan() {
-      const bx = Math.max(0, Math.floor(boxState.x));
-      const by = Math.max(0, Math.floor(boxState.y));
-      const bw = Math.max(10, Math.min(Math.floor(boxState.w), sourceCanvas.width - bx));
-      const bh = Math.max(10, Math.min(Math.floor(boxState.h), sourceCanvas.height - by));
+    function captureAndCount(silent = false) {
+      if (!video.videoWidth || !video.videoHeight) {
+        statusMsg.textContent = "ยังไม่มีภาพจากกล้อง กรุณากด 'เปิดกล้อง' ก่อน";
+        return null;
+      }
 
-      const roiData = srcCtx.getImageData(bx, by, bw, bh);
-      const pixels = roiData.data;
-      const darkThresh = Number(darkThreshSlider.value);
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const stageW = scannerStage.clientWidth;
+      const stageH = scannerStage.clientHeight;
+
+      // คำนวณสัดส่วน object-fit: cover
+      const scale = Math.max(stageW / vw, stageH / vh);
+      const dispW = vw * scale;
+      const dispH = vh * scale;
+      const offsetX = (dispW - stageW) / 2;
+      const offsetY = (dispH - stageH) / 2;
+
+      const boxRect = barcodeWindow.getBoundingClientRect();
+      const stageRect = scannerStage.getBoundingClientRect();
+      const relX = boxRect.left - stageRect.left;
+      const relY = boxRect.top - stageRect.top;
+      const relW = boxRect.width;
+      const relH = boxRect.height;
+
+      const sx = Math.max(0, Math.floor((relX + offsetX) / scale));
+      const sy = Math.max(0, Math.floor((relY + offsetY) / scale));
+      const sw = Math.max(10, Math.min(vw - sx, Math.floor(relW / scale)));
+      const sh = Math.max(10, Math.min(vh - sy, Math.floor(relH / scale)));
+
+      // ปรับขนาดทำงานให้เร็วระดับ real-time
+      const targetW = 140;
+      const targetH = Math.max(40, Math.round(targetW * (sh / sw)));
+      workCanvas.width = targetW;
+      workCanvas.height = targetH;
+      const wCtx = workCanvas.getContext("2d");
+      wCtx.drawImage(video, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+      const imgData = wCtx.getImageData(0, 0, targetW, targetH);
+      const px = imgData.data;
+      const thresh = Number(threshSlider.value);
       const minArea = Number(minAreaSlider.value);
-      const maxArea = Number(maxAreaSlider.value);
-      const useYellowFilter = filterYellowCheck.checked;
 
-      // สร้างหน้ากากจุดสีเข้ม (0 หรือ 1)
-      const mask = new Uint8Array(bw * bh);
-      for (let y = 0; y < bh; y++) {
-        for (let x = 0; x < bw; x++) {
-          const idx = (y * bw + x) * 4;
-          const r = pixels[idx];
-          const g = pixels[idx + 1];
-          const b = pixels[idx + 2];
+      const mask = new Uint8Array(targetW * targetH);
+      for (let y = 0; y < targetH; y++) {
+        for (let x = 0; x < targetW; x++) {
+          const i = (y * targetW + x) * 4;
+          const r = px[i], g = px[i + 1], b = px[i + 2];
           const lum = 0.299 * r + 0.587 * g + 0.114 * b;
 
-          // ตรวจว่าจุดนี้อยู่บนวุ้นสีเหลืองหรือใกล้บริเวณวุ้นสีเหลือง
-          let nearYellow = true;
-          if (useYellowFilter) {
-            nearYellow = false;
-            for (let dy = -4; dy <= 4 && !nearYellow; dy += 2) {
-              for (let dx = -4; dx <= 4 && !nearYellow; dx += 2) {
-                const nx = x + dx;
-                const ny = y + dy;
-                if (nx >= 0 && nx < bw && ny >= 0 && ny < bh) {
-                  const nIdx = (ny * bw + nx) * 4;
-                  if (isYellowPixel(pixels[nIdx], pixels[nIdx + 1], pixels[nIdx + 2])) {
-                    nearYellow = true;
-                  }
-                }
+          let yellowNear = false;
+          for (let dy = -3; dy <= 3 && !yellowNear; dy += 2) {
+            for (let dx = -3; dx <= 3 && !yellowNear; dx += 2) {
+              const nx = x + dx, ny = y + dy;
+              if (nx >= 0 && nx < targetW && ny >= 0 && ny < targetH) {
+                const ni = (ny * targetW + nx) * 4;
+                if (isYellow(px[ni], px[ni + 1], px[ni + 2])) yellowNear = true;
               }
             }
           }
 
-          if (nearYellow && lum < darkThresh) {
-            mask[y * bw + x] = 1;
+          if (yellowNear && lum < thresh) {
+            mask[y * targetW + x] = 1;
           }
         }
       }
 
-      // ค้นหากลุ่มพิกเซลที่เชื่อมต่อกัน (Connected Components)
-      const visited = new Uint8Array(bw * bh);
-      const detectedSpots = [];
+      const visited = new Uint8Array(targetW * targetH);
+      const spots = [];
 
-      for (let y = 0; y < bh; y++) {
-        for (let x = 0; x < bw; x++) {
-          const startIdx = y * bw + x;
-          if (mask[startIdx] === 1 && visited[startIdx] === 0) {
-            const queue = [startIdx];
-            visited[startIdx] = 1;
-            let area = 0;
-            let sumX = 0;
-            let sumY = 0;
-            let minX = x, maxX = x, minY = y, maxY = y;
-
-            for (let head = 0; head < queue.length; head++) {
-              const cur = queue[head];
-              const cx = cur % bw;
-              const cy = Math.floor(cur / bw);
+      for (let y = 0; y < targetH; y++) {
+        for (let x = 0; x < targetW; x++) {
+          const sIdx = y * targetW + x;
+          if (mask[sIdx] === 1 && visited[sIdx] === 0) {
+            const q = [sIdx];
+            visited[sIdx] = 1;
+            let area = 0, sumX = 0, sumY = 0;
+            for (let h = 0; h < q.length; h++) {
+              const cur = q[h];
+              const cx = cur % targetW;
+              const cy = Math.floor(cur / targetW);
               area++;
               sumX += cx;
               sumY += cy;
-              if (cx < minX) minX = cx;
-              if (cx > maxX) maxX = cx;
-              if (cy < minY) minY = cy;
-              if (cy > maxY) maxY = cy;
-
-              const neighbors = [
-                [cx - 1, cy], [cx + 1, cy],
-                [cx, cy - 1], [cx, cy + 1]
-              ];
-              for (const [nx, ny] of neighbors) {
-                if (nx >= 0 && nx < bw && ny >= 0 && ny < bh) {
-                  const nIdx = ny * bw + nx;
+              const nbs = [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]];
+              for (const [nx, ny] of nbs) {
+                if (nx >= 0 && nx < targetW && ny >= 0 && ny < targetH) {
+                  const nIdx = ny * targetW + nx;
                   if (mask[nIdx] === 1 && visited[nIdx] === 0) {
                     visited[nIdx] = 1;
-                    queue.push(nIdx);
+                    q.push(nIdx);
                   }
                 }
               }
             }
-
-            if (area >= minArea && area <= maxArea) {
-              const rad = Math.max(3, Math.hypot(maxX - minX, maxY - minY) / 2 + 2);
-              detectedSpots.push({
-                x: sumX / area,
-                y: sumY / area,
-                r: rad
-              });
+            if (area >= minArea) {
+              spots.push({ x: sumX / area, y: sumY / area, r: Math.max(3, Math.sqrt(area) + 1.5) });
             }
           }
         }
       }
 
-      const spotCount = detectedSpots.length;
-      const result = interpretBacteria(spotCount);
+      const count = spots.length;
+      const label = reportBacteria(count);
 
-      spotCountDisplay.textContent = `${spotCount} จุด`;
-      reportDisplay.textContent = result.label;
-      highlightRule(result.rule);
+      spotCountText.textContent = `${count} จุด`;
+      reportText.textContent = label;
+      lastTimeText.textContent = `สแกนล่าสุด: ${new Date().toLocaleTimeString("th-TH")}`;
 
-      // วาดผลบน ROI canvas
-      roiResultCanvas.width = bw;
-      roiResultCanvas.height = bh;
-      const roiCtx = roiResultCanvas.getContext("2d");
-      roiCtx.putImageData(roiData, 0, 0);
-      roiCtx.strokeStyle = "#22c55e";
-      roiCtx.lineWidth = 1.5;
-      for (const s of detectedSpots) {
-        roiCtx.beginPath();
-        roiCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        roiCtx.stroke();
+      snapCanvas.width = targetW * 2;
+      snapCanvas.height = targetH * 2;
+      const sCtx = snapCanvas.getContext("2d");
+      sCtx.drawImage(workCanvas, 0, 0, snapCanvas.width, snapCanvas.height);
+      sCtx.strokeStyle = "#22c55e";
+      sCtx.lineWidth = 2;
+      for (const s of spots) {
+        sCtx.beginPath();
+        sCtx.arc(s.x * 2, s.y * 2, s.r * 2, 0, Math.PI * 2);
+        sCtx.stroke();
       }
 
-      // วาดภาพสรุปผลบน summaryCanvas
-      const bannerH = 54;
-      summaryCanvas.width = sourceCanvas.width;
-      summaryCanvas.height = sourceCanvas.height + bannerH;
-      const sumCtx = summaryCanvas.getContext("2d");
-
-      sumCtx.fillStyle = "#020617";
-      sumCtx.fillRect(0, 0, summaryCanvas.width, bannerH);
-      sumCtx.fillStyle = "#facc15";
-      sumCtx.font = "bold 16px system-ui, sans-serif";
-      sumCtx.fillText(`Spots: ${spotCount}   |   Result: ${result.label}`, 14, 33);
-
-      sumCtx.drawImage(sourceCanvas, 0, bannerH);
-      sumCtx.strokeStyle = "#facc15";
-      sumCtx.lineWidth = 2;
-      sumCtx.strokeRect(bx, by + bannerH, bw, bh);
-
-      sumCtx.strokeStyle = "#22c55e";
-      sumCtx.lineWidth = 1.5;
-      for (const s of detectedSpots) {
-        sumCtx.beginPath();
-        sumCtx.arc(bx + s.x, by + bannerH + s.y, s.r, 0, Math.PI * 2);
-        sumCtx.stroke();
+      if (!silent) {
+        playScanBeep();
+        statusMsg.textContent = `สแกนสำเร็จ: นับได้ ${count} จุด -> ผล ${label}`;
       }
+
+      return { count, label, px };
     }
 
-    // เหตุการณ์ลากย้ายและปรับขนาดกรอบ 2:5
-    scanBox.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      const rect = sourceCanvas.getBoundingClientRect();
-      const scaleX = sourceCanvas.width / rect.width;
-      const scaleY = sourceCanvas.height / rect.height;
-      const isResize = e.target === resizeHandle;
+    function checkAutoScan() {
+      const snap = captureAndCount(true);
+      if (!snap || !snap.px) return;
 
-      dragState = {
-        mode: isResize ? "resize" : "move",
-        startClientX: e.clientX,
-        startClientY: e.clientY,
-        scaleX,
-        scaleY,
-        origX: boxState.x,
-        origY: boxState.y,
-        origW: boxState.w
-      };
-      scanBox.setPointerCapture(e.pointerId);
-    });
-
-    scanBox.addEventListener("pointermove", (e) => {
-      if (!dragState) return;
-      const dx = (e.clientX - dragState.startClientX) * dragState.scaleX;
-      const dy = (e.clientY - dragState.startClientY) * dragState.scaleY;
-
-      if (dragState.mode === "move") {
-        boxState.x = dragState.origX + dx;
-        boxState.y = dragState.origY + dy;
-      } else {
-        const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy / 2.5;
-        boxState.w = Math.max(24, Math.round(dragState.origW + delta));
-        boxState.h = Math.round(boxState.w * 2.5);
+      // ตรวจว่าภาพนิ่งพอหรือยัง เพื่อยิงผลแบบเครื่องสแกนบาร์โค้ด
+      if (prevFrameSmall && prevFrameSmall.length === snap.px.length) {
+        let diffSum = 0;
+        const step = 16;
+        let samples = 0;
+        for (let i = 0; i < snap.px.length; i += step) {
+          diffSum += Math.abs(snap.px[i] - prevFrameSmall[i]);
+          samples++;
+        }
+        const avgDiff = diffSum / Math.max(1, samples);
+        if (avgDiff < 4.5) {
+          playScanBeep();
+          statusMsg.textContent = `ออโต้สแกนอ่านค่าได้: ${snap.count} จุด -> ${snap.label}`;
+        } else {
+          statusMsg.textContent = "กำลังเล็ง... ถือกล้องให้นิ่งในกรอบ 2cm × 5cm";
+        }
       }
-      syncBoxUI();
+      prevFrameSmall = new Uint8ClampedArray(snap.px);
+    }
+
+    autoScanBtn.addEventListener("click", () => {
+      autoEnabled = !autoEnabled;
+      autoScanBtn.classList.toggle("active", autoEnabled);
+      autoScanBtn.textContent = autoEnabled ? "ออโต้สแกน: เปิด" : "ออโต้สแกน: ปิด";
+
+      if (autoEnabled) {
+        prevFrameSmall = null;
+        autoTimer = setInterval(checkAutoScan, 900);
+      } else {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
     });
 
-    scanBox.addEventListener("pointerup", () => {
-      dragState = null;
-    });
-
-    boxScaleSlider.addEventListener("input", () => {
-      boxState.w = Number(boxScaleSlider.value);
-      boxState.h = Math.round(boxState.w * 2.5);
-      syncBoxUI();
-    });
-
-    darkThreshSlider.addEventListener("input", () => {
-      darkThreshVal.textContent = darkThreshSlider.value;
+    threshSlider.addEventListener("input", () => {
+      threshLabel.textContent = threshSlider.value;
     });
 
     minAreaSlider.addEventListener("input", () => {
-      minAreaVal.textContent = minAreaSlider.value;
+      minAreaLabel.textContent = minAreaSlider.value;
     });
 
-    maxAreaSlider.addEventListener("input", () => {
-      maxAreaVal.textContent = maxAreaSlider.value;
-    });
+    startCamBtn.addEventListener("click", startCamera);
+    cameraSelect.addEventListener("change", startCamera);
+    scanNowBtn.addEventListener("click", () => captureAndCount(false));
+    window.addEventListener("resize", layoutBarcodeWindow);
 
-    centerBoxBtn.addEventListener("click", () => {
-      boxState.x = Math.round((sourceCanvas.width - boxState.w) / 2);
-      boxState.y = Math.round((sourceCanvas.height - boxState.h) / 2);
-      syncBoxUI();
-    });
-
-    scanBtn.addEventListener("click", runScan);
-
-    downloadBtn.addEventListener("click", () => {
-      const link = document.createElement("a");
-      link.download = "bacteria-scan-result.png";
-      link.href = summaryCanvas.toDataURL("image/png");
-      link.click();
-    });
-
-    fileInput.addEventListener("change", (e) => loadImageFile(e.target.files[0]));
-
-    ["dragenter", "dragover"].forEach((evt) => {
-      dropzone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dropzone.classList.add("dragover");
-      });
-    });
-
-    ["dragleave", "drop"].forEach((evt) => {
-      dropzone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dropzone.classList.remove("dragover");
-      });
-    });
-
-    dropzone.addEventListener("drop", (e) => {
-      const file = e.dataTransfer.files[0];
-      loadImageFile(file);
-    });
-
-    window.addEventListener("resize", syncBoxUI);
-
-    // เริ่มต้นด้วยภาพจำลองและสแกนตัวอย่างทันที
-    drawSampleYellowAgar();
-    runScan();
+    layoutBarcodeWindow();
   </script>
 </body>
 </html>
