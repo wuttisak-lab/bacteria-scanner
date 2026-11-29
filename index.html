@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dipslide Colony Counter - Connected Blob Mode</title>
+  <title>Dipslide Colony Counter</title>
   <style>
     body { font-family: sans-serif; margin: 16px; background: #f5f6f8; color: #1f2937; }
     .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
@@ -17,7 +17,7 @@
 </head>
 <body>
   <div class="panel">
-    <h2>ตัวนับโคโลนีบนแผ่นวุ้น (นับ 1 ต่อก้อน/แถบที่เชื่อมต่อกัน)</h2>
+    <h2>ตัวนับโคโลนีบนแผ่นวุ้น</h2>
     <div class="controls">
       <label class="btn btn-primary">
         เลือกรูป / ไฟล์ภาพ
@@ -30,7 +30,7 @@
       </label>
 
       <label>
-        ความเข้มสีจุด/แถบ (Darkness):
+        ความเข้มสีจุด/แถบ:
         <input type="range" id="darknessSlider" min="40" max="170" value="105" />
         <span id="darknessVal">105</span>
       </label>
@@ -42,6 +42,12 @@
       </label>
 
       <label>
+        ระยะห่างกึ่งกลางขั้นต่ำ (6-8 px):
+        <input type="range" id="minDistSlider" min="6" max="8" value="7" step="1" />
+        <span id="minDistVal">7</span>
+      </label>
+
+      <label>
         ขนาดขั้นต่ำ (px):
         <input type="range" id="minAreaSlider" min="2" max="100" value="4" />
         <span id="minAreaVal">4</span>
@@ -49,7 +55,7 @@
     </div>
     <div class="summary" id="resultSummary">จำนวนที่ตรวจพบ: 0 จุด</div>
     <div class="hint">
-      กติกา: จุดโคโลนี ดวงใหญ่ แถบยาว หรือแถบสีเข้มที่ติดกัน จะนับเป็น 1 ต่อก้อนที่เชื่อมต่อกัน (ไม่แตกยอดซ้ำในก้อนเดียวกัน)
+      ล็อกระยะห่างกึ่งกลางขั้นต่ำไว้ที่ 6–8 px เพื่อช่วยแยกจุดที่อยู่ใกล้กันภายในก้อนหรือกรอบใหญ่
     </div>
   </div>
 
@@ -64,6 +70,8 @@
     const darknessVal = document.getElementById("darknessVal");
     const redBoostSlider = document.getElementById("redBoostSlider");
     const redBoostVal = document.getElementById("redBoostVal");
+    const minDistSlider = document.getElementById("minDistSlider");
+    const minDistVal = document.getElementById("minDistVal");
     const minAreaSlider = document.getElementById("minAreaSlider");
     const minAreaVal = document.getElementById("minAreaVal");
     const resultSummary = document.getElementById("resultSummary");
@@ -87,15 +95,17 @@
 
       const darknessThreshold = Number(darknessSlider.value);
       const redBoost = Number(redBoostSlider.value);
+      const minDist = Number(minDistSlider.value); // ฟิกช่วง 6-8 px
       const minArea = Number(minAreaSlider.value);
 
       darknessVal.textContent = darknessThreshold;
       redBoostVal.textContent = redBoost;
+      minDistVal.textContent = minDist;
       minAreaVal.textContent = minArea;
 
       const mask = new Uint8Array(width * height);
+      const distMap = new Float32Array(width * height);
 
-      // ตรวจจับทั้งจุด/แถบสีเข้ม (น้ำตาลเข้ม/ดำ) และสีแดง/น้ำตาลแดง บนพื้นวุ้นสีเหลืองอ่อน
       for (let i = 0; i < width * height; i++) {
         const r = data[i * 4];
         const g = data[i * 4 + 1];
@@ -110,85 +120,81 @@
         }
       }
 
-      // เชื่อมต่อพิกเซลแบบ 8 ทิศทาง (รวมแถบหรือจุดที่แตะติดกันเป็นก้อนเดียวกัน)
-      const visited = new Uint8Array(width * height);
-      const blobs = [];
+      // คำนวณระยะห่างจากขอบ (Distance Transform) เพื่อหาศูนย์กลางของแต่ละจุด
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          const idx = y * width + x;
+          if (mask[idx]) {
+            distMap[idx] = Math.min(distMap[idx - 1], distMap[idx - width]) + 1;
+          }
+        }
+      }
+      for (let y = height - 2; y >= 1; y--) {
+        for (let x = width - 2; x >= 1; x--) {
+          const idx = y * width + x;
+          if (mask[idx]) {
+            distMap[idx] = Math.min(distMap[idx], Math.min(distMap[idx + 1], distMap[idx + width]) + 1);
+          }
+        }
+      }
 
-      const dirs = [
-        [-1, -1], [0, -1], [1, -1],
-        [-1,  0],          [1,  0],
-        [-1,  1], [0,  1], [1,  1]
-      ];
+      // หาจุดยอดศูนย์กลาง (Local Maxima)
+      const peaks = [];
+      const rDist = Math.ceil(minDist / 2);
+      const minPeakVal = Math.max(1, Math.sqrt(minArea / Math.PI) * 0.5);
 
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          const startIdx = y * width + x;
-          if (!mask[startIdx] || visited[startIdx]) continue;
+      for (let y = rDist; y < height - rDist; y++) {
+        for (let x = rDist; x < width - rDist; x++) {
+          const idx = y * width + x;
+          const val = distMap[idx];
+          if (val < minPeakVal) continue;
 
-          const queue = [startIdx];
-          visited[startIdx] = 1;
-
-          let sumX = 0, sumY = 0, area = 0;
-          let minX = x, maxX = x, minY = y, maxY = y;
-
-          while (queue.length > 0) {
-            const idx = queue.pop();
-            const cx = idx % width;
-            const cy = Math.floor(idx / width);
-
-            sumX += cx;
-            sumY += cy;
-            area++;
-
-            if (cx < minX) minX = cx;
-            if (cx > maxX) maxX = cx;
-            if (cy < minY) minY = cy;
-            if (cy > maxY) maxY = cy;
-
-            for (const [dx, dy] of dirs) {
-              const nx = cx + dx;
-              const ny = cy + dy;
-              if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
-                const nIdx = ny * width + nx;
-                if (mask[nIdx] && !visited[nIdx]) {
-                  visited[nIdx] = 1;
-                  queue.push(nIdx);
-                }
+          let isMax = true;
+          for (let dy = -rDist; dy <= rDist; dy++) {
+            for (let dx = -rDist; dx <= rDist; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              if (distMap[(y + dy) * width + (x + dx)] > val) {
+                isMax = false;
+                break;
               }
             }
+            if (!isMax) break;
           }
 
-          if (area >= minArea) {
-            blobs.push({
-              cx: sumX / area,
-              cy: sumY / area,
-              area,
-              minX, minY, maxX, maxY
-            });
+          if (isMax) {
+            peaks.push({ x, y, val });
           }
         }
       }
 
-      // มาร์กผลลัพธ์: ถ้าเป็นแถบยาวหรือก้อนใหญ่จะวาดกรอบ/วงกลมครอบ 1 ต่อก้อน
-      for (const b of blobs) {
-        const w = b.maxX - b.minX + 1;
-        const h = b.maxY - b.minY + 1;
-        const isStripOrLarge = Math.max(w, h) > Math.min(w, h) * 2.2 || b.area > 250;
+      // กรองจุดยอดที่ใกล้กันน้อยกว่า minDist (6-8 px) ออก
+      peaks.sort((a, b) => b.val - a.val);
+      const colonies = [];
 
-        ctx.strokeStyle = "#ef4444";
-        ctx.lineWidth = 1.5;
-
-        if (isStripOrLarge) {
-          ctx.strokeRect(b.minX - 1, b.minY - 1, w + 2, h + 2);
-        } else {
-          const radius = Math.max(3.5, Math.sqrt(b.area / Math.PI) + 2);
-          ctx.beginPath();
-          ctx.arc(b.cx, b.cy, radius, 0, Math.PI * 2);
-          ctx.stroke();
+      for (const p of peaks) {
+        let tooClose = false;
+        for (const c of colonies) {
+          if (Math.hypot(p.x - c.x, p.y - c.y) < minDist) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (!tooClose) {
+          colonies.push(p);
         }
       }
 
-      resultSummary.textContent = `จำนวนที่ตรวจพบ: ${blobs.length} จุด`;
+      // วาดวงกลมเฉพาะจุดศูนย์กลางที่นับได้แต่ละจุด
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 1.5;
+
+      for (const c of colonies) {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, Math.max(3.5, c.val + 2), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      resultSummary.textContent = `จำนวนที่ตรวจพบ: ${colonies.length} จุด`;
     }
 
     function handleFileSelect(e) {
@@ -211,6 +217,7 @@
     cameraInput.addEventListener("change", handleFileSelect);
     darknessSlider.addEventListener("input", processColonies);
     redBoostSlider.addEventListener("input", processColonies);
+    minDistSlider.addEventListener("input", processColonies);
     minAreaSlider.addEventListener("input", processColonies);
   </script>
 </body>
