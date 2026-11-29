@@ -43,8 +43,8 @@
       </label>
       <label>
         ระยะห่างจุด (6-8 px):
-        <input type="range" id="minDistSlider" min="6" max="8" value="7" step="1" />
-        <span id="minDistVal">7</span>
+        <input type="range" id="minDistSlider" min="6" max="8" value="6" step="1" />
+        <span id="minDistVal">6</span>
       </label>
       <label>
         ขนาดขั้นต่ำ (px):
@@ -85,7 +85,6 @@
       advancedBox.classList.toggle("open");
     });
 
-    // หาพื้นที่เนื้อวุ้นสีเหลือง/ครีมด้านในอัตโนมัติ (ตัดขอบดำ/พลาสติก/พื้นหลังรอบนอก)
     function detectAgarROI(data, width, height) {
       const agarMask = new Uint8Array(width * height);
 
@@ -94,7 +93,6 @@
         const g = data[i * 4 + 1];
         const b = data[i * 4 + 2];
 
-        // เนื้อวุ้นมักเป็นโทนเหลือง/ครีม/น้ำตาลอ่อน (R สูงกว่า B ชัดเจน และไม่มืดจัดหรือขาวจั๊วะแบบขอบพลาสติก)
         const isAgarTone =
           r > 125 &&
           g > 100 &&
@@ -106,7 +104,6 @@
         }
       }
 
-      // หา bounding box ของกลุ่มพิกเซลเนื้อวุ้นที่ใหญ่ที่สุด
       const visited = new Uint8Array(width * height);
       let bestBox = null;
 
@@ -158,17 +155,16 @@
 
       if (!bestBox) {
         return {
-          x0: Math.round(width * 0.15),
-          x1: Math.round(width * 0.85),
-          y0: Math.round(height * 0.25),
-          y1: Math.round(height * 0.85),
+          x0: 0,
+          x1: width,
+          y0: 0,
+          y1: height,
           auto: false
         };
       }
 
-      // ขยายเผื่อขอบวุ้นเล็กน้อย แล้วหดเข้า 2 px เพื่อกันเส้นขอบดำ
-      const padX = Math.max(2, Math.round((bestBox.maxX - bestBox.minX) * 0.03));
-      const padY = Math.max(2, Math.round((bestBox.maxY - bestBox.minY) * 0.015));
+      const padX = Math.max(2, Math.round((bestBox.maxX - bestBox.minX) * 0.02));
+      const padY = Math.max(2, Math.round((bestBox.maxY - bestBox.minY) * 0.01));
 
       return {
         x0: Math.max(0, bestBox.minX + padX),
@@ -182,7 +178,7 @@
     function processColonies() {
       if (!currentImg) return;
 
-      const maxWidth = 1000;
+      const maxWidth = 1600;
       const scale = Math.min(1, maxWidth / currentImg.width);
       canvas.width = Math.round(currentImg.width * scale);
       canvas.height = Math.round(currentImg.height * scale);
@@ -193,7 +189,7 @@
       const data = imgData.data;
 
       const sensitivity = Number(sensitivitySlider.value);
-      const minDist = Number(minDistSlider.value);
+      const minDist = Number(minDistSlider.value); // ฟิกช่วง 6-8 px
       const minArea = Number(minAreaSlider.value);
 
       sensitivityVal.textContent = sensitivity;
@@ -202,7 +198,9 @@
 
       const roi = detectAgarROI(data, width, height);
       const sensFactor = sensitivity / 100;
+
       const mask = new Uint8Array(width * height);
+      const distMap = new Float32Array(width * height);
 
       for (let y = roi.y0; y < roi.y1; y++) {
         for (let x = roi.x0; x < roi.x1; x++) {
@@ -213,8 +211,8 @@
           const b = data[p + 2];
 
           const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-          const isDarkSpot = luma < (92 / sensFactor);
-          const isReddish = (r - g) > (65 / sensFactor) && r > 95;
+          const isDarkSpot = luma < (95 / sensFactor);
+          const isReddish = (r - g) > (60 / sensFactor) && r > 95;
 
           if (isDarkSpot || isReddish) {
             mask[idx] = 1;
@@ -222,113 +220,89 @@
         }
       }
 
-      const visited = new Uint8Array(width * height);
-      const blobs = [];
-      const dirs = [
-        [-1, -1], [0, -1], [1, -1],
-        [-1,  0],          [1,  0],
-        [-1,  1], [0,  1], [1,  1]
-      ];
-
-      for (let y = roi.y0; y < roi.y1; y++) {
-        for (let x = roi.x0; x < roi.x1; x++) {
-          const startIdx = y * width + x;
-          if (!mask[startIdx] || visited[startIdx]) continue;
-
-          const queue = [startIdx];
-          visited[startIdx] = 1;
-
-          let sumX = 0, sumY = 0, area = 0;
-          let minX = x, maxX = x, minY = y, maxY = y;
-
-          while (queue.length > 0) {
-            const idx = queue.pop();
-            const cx = idx % width;
-            const cy = Math.floor(idx / width);
-
-            sumX += cx;
-            sumY += cy;
-            area++;
-
-            if (cx < minX) minX = cx;
-            if (cx > maxX) maxX = cx;
-            if (cy < minY) minY = cy;
-            if (cy > maxY) maxY = cy;
-
-            for (const [dx, dy] of dirs) {
-              const nx = cx + dx;
-              const ny = cy + dy;
-              if (nx >= roi.x0 && nx < roi.x1 && ny >= roi.y0 && ny < roi.y1) {
-                const nIdx = ny * width + nx;
-                if (mask[nIdx] && !visited[nIdx]) {
-                  visited[nIdx] = 1;
-                  queue.push(nIdx);
-                }
-              }
-            }
+      // Distance Transform เฉพาะใน ROI
+      for (let y = roi.y0 + 1; y < roi.y1 - 1; y++) {
+        for (let x = roi.x0 + 1; x < roi.x1 - 1; x++) {
+          const idx = y * width + x;
+          if (mask[idx]) {
+            distMap[idx] = Math.min(distMap[idx - 1], distMap[idx - width]) + 1;
           }
-
-          if (area < minArea) continue;
-
-          const bw = maxX - minX + 1;
-          const bh = maxY - minY + 1;
-          const aspectRatio = Math.max(bw, bh) / Math.max(1, Math.min(bw, bh));
-          if (aspectRatio > 8 && Math.min(bw, bh) <= 3) continue;
-
-          blobs.push({
-            x: sumX / area,
-            y: sumY / area,
-            area,
-            bw,
-            bh
-          });
+        }
+      }
+      for (let y = roi.y1 - 2; y >= roi.y0 + 1; y--) {
+        for (let x = roi.x1 - 2; x >= roi.x0 + 1; x--) {
+          const idx = y * width + x;
+          if (mask[idx]) {
+            distMap[idx] = Math.min(
+              distMap[idx],
+              Math.min(distMap[idx + 1], distMap[idx + width]) + 1
+            );
+          }
         }
       }
 
-      const finalColonies = [];
-      for (const b of blobs) {
-        const isLargeOrStrip = b.area > 180 || Math.max(b.bw, b.bh) > 22;
-        if (isLargeOrStrip) {
-          finalColonies.push(b);
-          continue;
-        }
+      // หาจุดยอดศูนย์กลาง (Local Maxima)
+      const peaks = [];
+      const rDist = Math.max(2, Math.floor(minDist / 2));
+      const minPeakVal = Math.max(1, (minArea / 2) * 0.6);
 
+      for (let y = roi.y0 + rDist; y < roi.y1 - rDist; y++) {
+        for (let x = roi.x0 + rDist; x < roi.x1 - rDist; x++) {
+          const idx = y * width + x;
+          const val = distMap[idx];
+          if (val < minPeakVal) continue;
+
+          let isMax = true;
+          for (let dy = -rDist; dy <= rDist; dy++) {
+            for (let dx = -rDist; dx <= rDist; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              if (distMap[(y + dy) * width + (x + dx)] > val) {
+                isMax = false;
+                break;
+              }
+            }
+            if (!isMax) break;
+          }
+
+          if (isMax) {
+            peaks.push({ x, y, val });
+          }
+        }
+      }
+
+      // กรองระยะห่างจุดขั้นต่ำตามช่วง 6-8 px
+      peaks.sort((a, b) => b.val - a.val);
+      const colonies = [];
+
+      for (const p of peaks) {
         let tooClose = false;
-        for (const f of finalColonies) {
-          const fIsLarge = f.area > 180 || Math.max(f.bw, f.bh) > 22;
-          if (!fIsLarge && Math.hypot(b.x - f.x, b.y - f.y) < minDist) {
+        for (const c of colonies) {
+          if (Math.hypot(p.x - c.x, p.y - c.y) < minDist) {
             tooClose = true;
             break;
           }
         }
         if (!tooClose) {
-          finalColonies.push(b);
+          colonies.push(p);
         }
       }
 
-      // วาดกรอบพื้นที่วุ้นที่ตรวจจับอัตโนมัติ (บางๆ สีฟ้า)
-      ctx.strokeStyle = "rgba(37, 99, 235, 0.55)";
+      ctx.strokeStyle = "rgba(37, 99, 235, 0.45)";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(roi.x0, roi.y0, roi.x1 - roi.x0, roi.y1 - roi.y0);
 
-      // วาดวงกลมมาร์กจุดที่นับได้
       ctx.strokeStyle = "#ef4444";
-      ctx.lineWidth = 1.5;
-      for (const c of finalColonies) {
-        const isLargeOrStrip = c.area > 180 || Math.max(c.bw, c.bh) > 22;
-        const radius = isLargeOrStrip
-          ? Math.max(6, Math.sqrt(c.area / Math.PI) * 0.75)
-          : Math.max(3.5, Math.sqrt(c.area / Math.PI) + 1.5);
-
+      ctx.lineWidth = 1.2;
+      for (const c of colonies) {
         ctx.beginPath();
-        ctx.arc(c.x, c.y, radius, 0, Math.PI * 2);
+        ctx.arc(c.x, c.y, Math.max(2.5, Math.min(8, c.val + 1)), 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      resultSummary.textContent = `จำนวนที่ตรวจพบ: ${finalColonies.length} จุด`;
+      resultSummary.textContent = `จำนวนที่ตรวจพบ: ${colonies.length} จุด`;
       statusText.textContent = roi.auto
-        ? "ตรวจจับพื้นที่วุ้นอัตโนมัติแล้ว (กด 'ตั้งค่าเพิ่มเติม' หากต้องการปรับละเอียด)"
-        : "ใช้กรอบพื้นที่เริ่มต้น (กด 'ตั้งค่าเพิ่มเติม' หากต้องการปรับละเอียด)";
+        ? "ตรวจจับพื้นที่วุ้นอัตโนมัติแล้ว (ระยะห่างจุด 6-8 px, ขนาดขั้นต่ำ 2 px)"
+        : "นับทั้งภาพ (ระยะห่างจุด 6-8 px, ขนาดขั้นต่ำ 2 px)";
     }
 
     function handleFileSelect(e) {
