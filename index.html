@@ -3,79 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dipslide Colony Counter - ROI & Clean Detection</title>
+  <title>ตัวนับโคโลนีแบคทีเรีย</title>
   <style>
-    body { font-family: sans-serif; margin: 16px; background: #f5f6f8; color: #1f2937; }
-    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
-    .roi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e5e7eb; }
-    .panel { background: #fff; padding: 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 12px; }
-    .btn { padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #1f2937; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    body { font-family: sans-serif; margin: 14px; background: #f5f6f8; color: #1f2937; }
+    .panel { background: #fff; padding: 14px; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 12px; }
+    .top-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn { padding: 10px 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #1f2937; font-size: 14px; cursor: pointer; font-weight: 500; }
     .btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
-    canvas { max-width: 100%; border-radius: 8px; border: 1px solid #d1d5db; }
-    .summary { font-size: 20px; font-weight: bold; color: #2563eb; }
-    .hint { font-size: 13px; color: #4b5563; margin-top: 6px; }
+    .result-box { margin-top: 12px; font-size: 22px; font-weight: bold; color: #2563eb; }
+    .sub-status { font-size: 13px; color: #6b7280; margin-top: 4px; }
+    .advanced-box { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5e7eb; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+    .advanced-box.open { display: flex; }
+    canvas { max-width: 100%; border-radius: 8px; border: 1px solid #d1d5db; display: block; margin: 0 auto; }
   </style>
 </head>
 <body>
   <div class="panel">
-    <h2>ตัวนับโคโลนีบนแผ่นวุ้น (ตัดขอบนอก + นับก้อนใหญ่/แถบเป็น 1)</h2>
-    <div class="controls">
+    <h2 style="margin: 0 0 12px 0; font-size: 18px;">ตัวนับโคโลนีบนแผ่นวุ้น</h2>
+
+    <div class="top-bar">
       <label class="btn btn-primary">
-        เลือกรูป / ไฟล์ภาพ
+        เลือกรูปภาพ
         <input type="file" id="imageInput" accept="image/*" hidden />
       </label>
 
       <label class="btn">
-        ถ่ายรูปด้วยกล้อง
+        ถ่ายรูป
         <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
       </label>
 
+      <button class="btn" id="toggleAdvBtn" type="button">ตั้งค่าเพิ่มเติม</button>
+    </div>
+
+    <div class="advanced-box" id="advancedBox">
       <label>
-        ความไวแสงจุด:
-        <input type="range" id="sensitivitySlider" min="50" max="150" value="100" />
+        ความไว:
+        <input type="range" id="sensitivitySlider" min="60" max="140" value="100" />
         <span id="sensitivityVal">100</span>
       </label>
-
       <label>
-        ระยะห่างกึ่งกลางขั้นต่ำ (6-8 px):
+        ระยะห่างจุด (6-8 px):
         <input type="range" id="minDistSlider" min="6" max="8" value="7" step="1" />
         <span id="minDistVal">7</span>
       </label>
-
       <label>
         ขนาดขั้นต่ำ (px):
-        <input type="range" id="minAreaSlider" min="2" max="50" value="2" />
+        <input type="range" id="minAreaSlider" min="2" max="20" value="2" />
         <span id="minAreaVal">2</span>
       </label>
     </div>
 
-    <div class="roi-grid">
-      <label>
-        ตัดขอบซ้าย (%):
-        <input type="range" id="cropLeft" min="0" max="45" value="15" />
-        <span id="cropLeftVal">15</span>%
-      </label>
-      <label>
-        ตัดขอบขวา (%):
-        <input type="range" id="cropRight" min="0" max="45" value="15" />
-        <span id="cropRightVal">15</span>%
-      </label>
-      <label>
-        ตัดขอบบน (%):
-        <input type="range" id="cropTop" min="0" max="60" value="32" />
-        <span id="cropTopVal">32</span>%
-      </label>
-      <label>
-        ตัดขอบล่าง (%):
-        <input type="range" id="cropBottom" min="0" max="45" value="12" />
-        <span id="cropBottomVal">12</span>%
-      </label>
-    </div>
-
-    <div class="summary" id="resultSummary">จำนวนที่ตรวจพบ: 0 จุด</div>
-    <div class="hint">
-      กรอบสีน้ำเงินคือพื้นที่ที่นับจริง ปรับ "ตัดขอบซ้าย/ขวา/บน/ล่าง" ให้ครอบเฉพาะเนื้อวุ้นด้านในเพื่อกันเส้นกรอบดำและขอบพลาสติกครับ
-    </div>
+    <div class="result-box" id="resultSummary">จำนวนที่ตรวจพบ: 0 จุด</div>
+    <div class="sub-status" id="statusText">เลือกรูปภาพหรือถ่ายรูปเพื่อเริ่มนับอัตโนมัติ</div>
   </div>
 
   <div class="panel">
@@ -85,6 +64,9 @@
   <script>
     const imageInput = document.getElementById("imageInput");
     const cameraInput = document.getElementById("cameraInput");
+    const toggleAdvBtn = document.getElementById("toggleAdvBtn");
+    const advancedBox = document.getElementById("advancedBox");
+
     const sensitivitySlider = document.getElementById("sensitivitySlider");
     const sensitivityVal = document.getElementById("sensitivityVal");
     const minDistSlider = document.getElementById("minDistSlider");
@@ -92,20 +74,110 @@
     const minAreaSlider = document.getElementById("minAreaSlider");
     const minAreaVal = document.getElementById("minAreaVal");
 
-    const cropLeft = document.getElementById("cropLeft");
-    const cropRight = document.getElementById("cropRight");
-    const cropTop = document.getElementById("cropTop");
-    const cropBottom = document.getElementById("cropBottom");
-    const cropLeftVal = document.getElementById("cropLeftVal");
-    const cropRightVal = document.getElementById("cropRightVal");
-    const cropTopVal = document.getElementById("cropTopVal");
-    const cropBottomVal = document.getElementById("cropBottomVal");
-
     const resultSummary = document.getElementById("resultSummary");
+    const statusText = document.getElementById("statusText");
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
     let currentImg = null;
+
+    toggleAdvBtn.addEventListener("click", () => {
+      advancedBox.classList.toggle("open");
+    });
+
+    // หาพื้นที่เนื้อวุ้นสีเหลือง/ครีมด้านในอัตโนมัติ (ตัดขอบดำ/พลาสติก/พื้นหลังรอบนอก)
+    function detectAgarROI(data, width, height) {
+      const agarMask = new Uint8Array(width * height);
+
+      for (let i = 0; i < width * height; i++) {
+        const r = data[i * 4];
+        const g = data[i * 4 + 1];
+        const b = data[i * 4 + 2];
+
+        // เนื้อวุ้นมักเป็นโทนเหลือง/ครีม/น้ำตาลอ่อน (R สูงกว่า B ชัดเจน และไม่มืดจัดหรือขาวจั๊วะแบบขอบพลาสติก)
+        const isAgarTone =
+          r > 125 &&
+          g > 100 &&
+          (r - b) > 22 &&
+          !(r > 215 && g > 215 && b > 205);
+
+        if (isAgarTone) {
+          agarMask[i] = 1;
+        }
+      }
+
+      // หา bounding box ของกลุ่มพิกเซลเนื้อวุ้นที่ใหญ่ที่สุด
+      const visited = new Uint8Array(width * height);
+      let bestBox = null;
+
+      for (let y = 0; y < height; y += 2) {
+        for (let x = 0; x < width; x += 2) {
+          const start = y * width + x;
+          if (!agarMask[start] || visited[start]) continue;
+
+          const queue = [start];
+          visited[start] = 1;
+          let count = 0;
+          let minX = x, maxX = x, minY = y, maxY = y;
+
+          while (queue.length > 0) {
+            const idx = queue.pop();
+            const cx = idx % width;
+            const cy = Math.floor(idx / width);
+            count++;
+
+            if (cx < minX) minX = cx;
+            if (cx > maxX) maxX = cx;
+            if (cy < minY) minY = cy;
+            if (cy > maxY) maxY = cy;
+
+            const neighbors = [
+              cy > 0 ? idx - width : -1,
+              cy < height - 1 ? idx + width : -1,
+              cx > 0 ? idx - 1 : -1,
+              cx < width - 1 ? idx + 1 : -1
+            ];
+
+            for (const n of neighbors) {
+              if (n >= 0 && agarMask[n] && !visited[n]) {
+                visited[n] = 1;
+                queue.push(n);
+              }
+            }
+          }
+
+          const bw = maxX - minX;
+          const bh = maxY - minY;
+          if (count > 80 && bw > 20 && bh > 40) {
+            if (!bestBox || count > bestBox.count) {
+              bestBox = { minX, minY, maxX, maxY, count };
+            }
+          }
+        }
+      }
+
+      if (!bestBox) {
+        return {
+          x0: Math.round(width * 0.15),
+          x1: Math.round(width * 0.85),
+          y0: Math.round(height * 0.25),
+          y1: Math.round(height * 0.85),
+          auto: false
+        };
+      }
+
+      // ขยายเผื่อขอบวุ้นเล็กน้อย แล้วหดเข้า 2 px เพื่อกันเส้นขอบดำ
+      const padX = Math.max(2, Math.round((bestBox.maxX - bestBox.minX) * 0.03));
+      const padY = Math.max(2, Math.round((bestBox.maxY - bestBox.minY) * 0.015));
+
+      return {
+        x0: Math.max(0, bestBox.minX + padX),
+        x1: Math.min(width, bestBox.maxX - padX),
+        y0: Math.max(0, bestBox.minY + padY),
+        y1: Math.min(height, bestBox.maxY - padY),
+        auto: true
+      };
+    }
 
     function processColonies() {
       if (!currentImg) return;
@@ -124,30 +196,16 @@
       const minDist = Number(minDistSlider.value);
       const minArea = Number(minAreaSlider.value);
 
-      const lPct = Number(cropLeft.value);
-      const rPct = Number(cropRight.value);
-      const tPct = Number(cropTop.value);
-      const bPct = Number(cropBottom.value);
-
       sensitivityVal.textContent = sensitivity;
       minDistVal.textContent = minDist;
       minAreaVal.textContent = minArea;
-      cropLeftVal.textContent = lPct;
-      cropRightVal.textContent = rPct;
-      cropTopVal.textContent = tPct;
-      cropBottomVal.textContent = bPct;
 
-      const roiX0 = Math.max(0, Math.min(width - 2, Math.round(width * (lPct / 100))));
-      const roiX1 = Math.max(roiX0 + 1, Math.min(width, Math.round(width * (1 - rPct / 100))));
-      const roiY0 = Math.max(0, Math.min(height - 2, Math.round(height * (tPct / 100))));
-      const roiY1 = Math.max(roiY0 + 1, Math.min(height, Math.round(height * (1 - bPct / 100))));
-
+      const roi = detectAgarROI(data, width, height);
       const sensFactor = sensitivity / 100;
       const mask = new Uint8Array(width * height);
 
-      // ตรวจจับจุด/แถบสีเข้ม (น้ำตาลเข้ม/ดำ) และสีแดง/น้ำตาลแดง เฉพาะภายในกรอบ ROI
-      for (let y = roiY0; y < roiY1; y++) {
-        for (let x = roiX0; x < roiX1; x++) {
+      for (let y = roi.y0; y < roi.y1; y++) {
+        for (let x = roi.x0; x < roi.x1; x++) {
           const idx = y * width + x;
           const p = idx * 4;
           const r = data[p];
@@ -164,7 +222,6 @@
         }
       }
 
-      // เชื่อมต่อพิกเซลแบบ 8 ทิศทาง เพื่อแยกก้อน/แถบจริง และกันไม่ให้ดวงใหญ่หรือแถบยาวแตกหลายวง
       const visited = new Uint8Array(width * height);
       const blobs = [];
       const dirs = [
@@ -173,8 +230,8 @@
         [-1,  1], [0,  1], [1,  1]
       ];
 
-      for (let y = roiY0; y < roiY1; y++) {
-        for (let x = roiX0; x < roiX1; x++) {
+      for (let y = roi.y0; y < roi.y1; y++) {
+        for (let x = roi.x0; x < roi.x1; x++) {
           const startIdx = y * width + x;
           if (!mask[startIdx] || visited[startIdx]) continue;
 
@@ -201,7 +258,7 @@
             for (const [dx, dy] of dirs) {
               const nx = cx + dx;
               const ny = cy + dy;
-              if (nx >= roiX0 && nx < roiX1 && ny >= roiY0 && ny < roiY1) {
+              if (nx >= roi.x0 && nx < roi.x1 && ny >= roi.y0 && ny < roi.y1) {
                 const nIdx = ny * width + nx;
                 if (mask[nIdx] && !visited[nIdx]) {
                   visited[nIdx] = 1;
@@ -211,35 +268,27 @@
             }
           }
 
-          const bw = maxX - minX + 1;
-          const bh = maxY - minY + 1;
-
-          // กรอง noise เล็กกว่า minArea
           if (area < minArea) continue;
 
-          // กรองเส้นตรงยาวๆ ที่บางมาก (เช่น เส้นกรอบ)
+          const bw = maxX - minX + 1;
+          const bh = maxY - minY + 1;
           const aspectRatio = Math.max(bw, bh) / Math.max(1, Math.min(bw, bh));
-          const isThinLine = aspectRatio > 8 && Math.min(bw, bh) <= 3;
-          if (isThinLine) continue;
+          if (aspectRatio > 8 && Math.min(bw, bh) <= 3) continue;
 
           blobs.push({
             x: sumX / area,
             y: sumY / area,
             area,
             bw,
-            bh,
-            minX,
-            minY
+            bh
           });
         }
       }
 
-      // กรองจุดที่ซ้อน/ชิดกันเกินระยะ minDist (6-8 px) เฉพาะจุดขนาดเล็ก-กลาง
       const finalColonies = [];
       for (const b of blobs) {
         const isLargeOrStrip = b.area > 180 || Math.max(b.bw, b.bh) > 22;
         if (isLargeOrStrip) {
-          // ดวงใหญ่หรือแถบยาว นับเป็น 1 ต่อก้อนทันที
           finalColonies.push(b);
           continue;
         }
@@ -257,15 +306,14 @@
         }
       }
 
-      // วาดกรอบพื้นที่นับ (สีน้ำเงิน)
-      ctx.strokeStyle = "#2563eb";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(roiX0, roiY0, roiX1 - roiX0, roiY1 - roiY0);
+      // วาดกรอบพื้นที่วุ้นที่ตรวจจับอัตโนมัติ (บางๆ สีฟ้า)
+      ctx.strokeStyle = "rgba(37, 99, 235, 0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(roi.x0, roi.y0, roi.x1 - roi.x0, roi.y1 - roi.y0);
 
-      // วาดวงกลมมาร์กจุด/ก้อนที่นับได้ (สีแดง)
+      // วาดวงกลมมาร์กจุดที่นับได้
       ctx.strokeStyle = "#ef4444";
       ctx.lineWidth = 1.5;
-
       for (const c of finalColonies) {
         const isLargeOrStrip = c.area > 180 || Math.max(c.bw, c.bh) > 22;
         const radius = isLargeOrStrip
@@ -278,6 +326,9 @@
       }
 
       resultSummary.textContent = `จำนวนที่ตรวจพบ: ${finalColonies.length} จุด`;
+      statusText.textContent = roi.auto
+        ? "ตรวจจับพื้นที่วุ้นอัตโนมัติแล้ว (กด 'ตั้งค่าเพิ่มเติม' หากต้องการปรับละเอียด)"
+        : "ใช้กรอบพื้นที่เริ่มต้น (กด 'ตั้งค่าเพิ่มเติม' หากต้องการปรับละเอียด)";
     }
 
     function handleFileSelect(e) {
@@ -296,14 +347,11 @@
       e.target.value = "";
     }
 
-    [
-      imageInput, cameraInput
-    ].forEach(el => el.addEventListener("change", handleFileSelect));
-
-    [
-      sensitivitySlider, minDistSlider, minAreaSlider,
-      cropLeft, cropRight, cropTop, cropBottom
-    ].forEach(el => el.addEventListener("input", processColonies));
+    imageInput.addEventListener("change", handleFileSelect);
+    cameraInput.addEventListener("change", handleFileSelect);
+    sensitivitySlider.addEventListener("input", processColonies);
+    minDistSlider.addEventListener("input", processColonies);
+    minAreaSlider.addEventListener("input", processColonies);
   </script>
 </body>
 </html>
