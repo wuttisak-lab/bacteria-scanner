@@ -43,8 +43,8 @@
       </label>
       <label>
         ระยะห่างจุด (6-8 px):
-        <input type="range" id="minDistSlider" min="6" max="8" value="6" step="1" />
-        <span id="minDistVal">6</span>
+        <input type="range" id="minDistSlider" min="6" max="8" value="7" step="1" />
+        <span id="minDistVal">7</span>
       </label>
       <label>
         ขนาดขั้นต่ำ (px):
@@ -178,7 +178,7 @@
     function processColonies() {
       if (!currentImg) return;
 
-      const maxWidth = 1600;
+      const maxWidth = 1000;
       const scale = Math.min(1, maxWidth / currentImg.width);
       canvas.width = Math.round(currentImg.width * scale);
       canvas.height = Math.round(currentImg.height * scale);
@@ -211,8 +211,8 @@
           const b = data[p + 2];
 
           const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-          const isDarkSpot = luma < (95 / sensFactor);
-          const isReddish = (r - g) > (60 / sensFactor) && r > 95;
+          const isDarkSpot = luma < (82 / sensFactor);
+          const isReddish = (r - g) > (75 / sensFactor) && r > 105;
 
           if (isDarkSpot || isReddish) {
             mask[idx] = 1;
@@ -243,8 +243,8 @@
 
       // หาจุดยอดศูนย์กลาง (Local Maxima)
       const peaks = [];
-      const rDist = Math.max(2, Math.floor(minDist / 2));
-      const minPeakVal = Math.max(1, (minArea / 2) * 0.6);
+      const rDist = Math.ceil(minDist / 2);
+      const minPeakVal = Math.max(1.2, minArea * 0.65);
 
       for (let y = roi.y0 + rDist; y < roi.y1 - rDist; y++) {
         for (let x = roi.x0 + rDist; x < roi.x1 - rDist; x++) {
