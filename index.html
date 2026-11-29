@@ -5,10 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ตัวนับโคโลนีแบคทีเรีย</title>
   <style>
+    * { box-sizing: border-box; }
     body { font-family: sans-serif; margin: 14px; background: #f5f6f8; color: #1f2937; }
     .panel { background: #fff; padding: 14px; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 12px; }
-    .top-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .btn { padding: 10px 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #1f2937; font-size: 14px; cursor: pointer; font-weight: 500; }
+    .header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .header-row h2 { margin: 0; font-size: 18px; }
+    .gear-btn {
+      width: 38px; height: 38px; border-radius: 8px; border: 1px solid #cbd5e1;
+      background: #fff; color: #374151; font-size: 18px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .gear-btn.active { background: #eff6ff; border-color: #2563eb; color: #2563eb; }
+    .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn {
+      width: 100%; padding: 11px 14px; border-radius: 8px; border: 1px solid #cbd5e1;
+      background: #fff; color: #1f2937; font-size: 14px; cursor: pointer; font-weight: 500;
+      text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
     .btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
     .result-box { margin-top: 12px; font-size: 22px; font-weight: bold; color: #2563eb; }
     .sub-status { font-size: 13px; color: #6b7280; margin-top: 4px; }
@@ -19,9 +32,12 @@
 </head>
 <body>
   <div class="panel">
-    <h2 style="margin: 0 0 12px 0; font-size: 18px;">ตัวนับโคโลนีบนแผ่นวุ้น</h2>
+    <div class="header-row">
+      <h2>ตัวนับโคโลนีบนแผ่นวุ้น</h2>
+      <button class="gear-btn" id="toggleAdvBtn" type="button" title="ตั้งค่าเพิ่มเติม" aria-label="ตั้งค่าเพิ่มเติม">⚙️</button>
+    </div>
 
-    <div class="top-bar">
+    <div class="action-grid">
       <label class="btn btn-primary">
         ถ่ายรูป
         <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
@@ -31,8 +47,6 @@
         เลือกรูปภาพ
         <input type="file" id="imageInput" accept="image/*" hidden />
       </label>
-
-      <button class="btn" id="toggleAdvBtn" type="button">ตั้งค่าเพิ่มเติม</button>
     </div>
 
     <div class="advanced-box" id="advancedBox">
@@ -82,7 +96,8 @@
     let currentImg = null;
 
     toggleAdvBtn.addEventListener("click", () => {
-      advancedBox.classList.toggle("open");
+      const isOpen = advancedBox.classList.toggle("open");
+      toggleAdvBtn.classList.toggle("active", isOpen);
     });
 
     function detectAgarROI(data, width, height) {
