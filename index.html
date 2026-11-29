@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bacteria Colony Counter</title>
+  <title>Bacteria Colony Counter - Peak Detection</title>
   <style>
     body { font-family: sans-serif; margin: 16px; background: #f5f6f8; color: #1f2937; }
     .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
@@ -16,7 +16,7 @@
 </head>
 <body>
   <div class="panel">
-    <h2>ตัวนับโคโลนีแบคทีเรียจากภาพถ่าย</h2>
+    <h2>ตัวนับโคโลนีแบคทีเรียจากภาพถ่าย (ระบบหาจุดยอดศูนย์กลาง)</h2>
     <div class="controls">
       <label class="btn btn-primary">
         เลือกรูป / ไฟล์ภาพ
@@ -29,19 +29,19 @@
       </label>
 
       <label>
-        ความไวในการตรวจจับจุด:
+        ความไวแสงจุด:
         <input type="range" id="sensitivitySlider" min="50" max="150" value="100" />
       </label>
 
       <label>
-        แยกจุดชิดกัน (รอบกร่อน):
-        <input type="range" id="erodeSlider" min="0" max="6" value="1" />
-        <span id="erodeVal">1</span>
+        ระยะห่างกึ่งกลางขั้นต่ำ (px):
+        <input type="range" id="minDistSlider" min="3" max="25" value="8" />
+        <span id="minDistVal">8</span>
       </label>
 
       <label>
         ขนาดขั้นต่ำ (px):
-        <input type="range" id="minAreaSlider" min="2" max="80" value="4" />
+        <input type="range" id="minAreaSlider" min="2" max="50" value="4" />
         <span id="minAreaVal">4</span>
       </label>
     </div>
@@ -56,8 +56,8 @@
     const imageInput = document.getElementById("imageInput");
     const cameraInput = document.getElementById("cameraInput");
     const sensitivitySlider = document.getElementById("sensitivitySlider");
-    const erodeSlider = document.getElementById("erodeSlider");
-    const erodeVal = document.getElementById("erodeVal");
+    const minDistSlider = document.getElementById("minDistSlider");
+    const minDistVal = document.getElementById("minDistVal");
     const minAreaSlider = document.getElementById("minAreaSlider");
     const minAreaVal = document.getElementById("minAreaVal");
     const resultSummary = document.getElementById("resultSummary");
@@ -65,31 +65,6 @@
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
     let currentImg = null;
-
-    // กร่อนขอบ mask เพื่อตัดคอคอดที่เชื่อมจุดใกล้กัน
-    function erodeMask(src, width, height, iterations) {
-      let current = new Uint8Array(src);
-      for (let iter = 0; iter < iterations; iter++) {
-        const next = new Uint8Array(width * height);
-        for (let y = 1; y < height - 1; y++) {
-          const row = y * width;
-          for (let x = 1; x < width - 1; x++) {
-            const idx = row + x;
-            if (
-              current[idx] &&
-              current[idx - 1] &&
-              current[idx + 1] &&
-              current[idx - width] &&
-              current[idx + width]
-            ) {
-              next[idx] = 1;
-            }
-          }
-        }
-        current = next;
-      }
-      return current;
-    }
 
     function processColonies() {
       if (!currentImg) return;
@@ -105,79 +80,102 @@
       const data = imgData.data;
 
       const sensitivity = Number(sensitivitySlider.value) / 100;
-      const erodeIter = Number(erodeSlider.value);
+      const minDist = Number(minDistSlider.value);
       const minArea = Number(minAreaSlider.value);
-      erodeVal.textContent = erodeIter;
+      minDistVal.textContent = minDist;
       minAreaVal.textContent = minArea;
 
-      let mask = new Uint8Array(width * height);
+      // 1. สร้าง Mask และคำนวณ Distance Map (ระยะห่างจากขอบ)
+      const mask = new Uint8Array(width * height);
+      const distMap = new Float32Array(width * height);
 
       for (let i = 0; i < width * height; i++) {
         const r = data[i * 4];
         const g = data[i * 4 + 1];
         const b = data[i * 4 + 2];
-
         const redRatio = r / (g + 1);
         if (redRatio > (1.25 / sensitivity) && r > 100) {
           mask[i] = 1;
         }
       }
 
-      if (erodeIter > 0) {
-        mask = erodeMask(mask, width, height, erodeIter);
-      }
-
-      const visited = new Uint8Array(width * height);
-      const colonies = [];
-
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          const startIdx = y * width + x;
-          if (!mask[startIdx] || visited[startIdx]) continue;
-
-          const queue = [startIdx];
-          visited[startIdx] = 1;
-          let sumX = 0, sumY = 0, area = 0;
-
-          while (queue.length > 0) {
-            const idx = queue.pop();
-            const cx = idx % width;
-            const cy = Math.floor(idx / width);
-            sumX += cx;
-            sumY += cy;
-            area++;
-
-            const neighbors = [
-              cy > 0 ? idx - width : -1,
-              cy < height - 1 ? idx + width : -1,
-              cx > 0 ? idx - 1 : -1,
-              cx < width - 1 ? idx + 1 : -1
-            ];
-
-            for (const n of neighbors) {
-              if (n >= 0 && mask[n] && !visited[n]) {
-                visited[n] = 1;
-                queue.push(n);
-              }
-            }
+      // Fast Distance Transform (Manhattan Distance)
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          const idx = y * width + x;
+          if (mask[idx]) {
+            distMap[idx] = Math.min(distMap[idx - 1], distMap[idx - width]) + 1;
           }
-
-          if (area >= minArea) {
-            colonies.push({ x: sumX / area, y: sumY / area, area });
+        }
+      }
+      for (let y = height - 2; y >= 1; y--) {
+        for (let x = width - 2; x >= 1; x--) {
+          const idx = y * width + x;
+          if (mask[idx]) {
+            distMap[idx] = Math.min(distMap[idx], Math.min(distMap[idx + 1], distMap[idx + width]) + 1);
           }
         }
       }
 
+      // 2. ค้นหา Local Maxima (จุดศูนย์กลางยอดสูงสุดของแต่ละวง)
+      const peaks = [];
+      const rDist = Math.ceil(minDist / 2);
+
+      for (let y = rDist; y < height - rDist; y++) {
+        for (let x = rDist; x < width - rDist; x++) {
+          const idx = y * width + x;
+          const val = distMap[idx];
+
+          if (val < minArea / 2) continue;
+
+          let isMax = true;
+          for (let dy = -rDist; dy <= rDist; dy++) {
+            for (let dx = -rDist; dx <= rDist; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const nIdx = (y + dy) * width + (x + dx);
+              if (distMap[nIdx] > val) {
+                isMax = false;
+                break;
+              }
+            }
+            if (!isMax) break;
+          }
+
+          if (isMax) {
+            peaks.push({ x, y, val });
+          }
+        }
+      }
+
+      // 3. กรองจุดยอดที่อยู่ใกล้กันเกินไปออก (Non-Maximum Suppression)
+      peaks.sort((a, b) => b.val - a.val);
+      const filteredColonies = [];
+
+      for (const p of peaks) {
+        let tooClose = false;
+        for (const f of filteredColonies) {
+          const dist = Math.hypot(p.x - f.x, p.y - f.y);
+          if (dist < minDist) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (!tooClose) {
+          filteredColonies.push(p);
+        }
+      }
+
+      // 4. วาดวงกลมทับจุดศูนย์กลางแต่ละจุดที่พบ
       ctx.strokeStyle = "#ef4444";
       ctx.lineWidth = 1.5;
 
-      for (const c of colonies) {
+      for (const c of filteredColonies) {
         ctx.beginPath();
-        ctx.arc(c.x, c.y, Math.max(3, Math.sqrt(c.area)), 0, Math.PI * 2);
+        ctx.arc(c.x, c.y, Math.max(3, c.val + 2), 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      resultSummary.textContent = `จำนวนที่ตรวจพบ: ${colonies.length} จุด`;
+      resultSummary.textContent = `จำนวนที่ตรวจพบ: ${filteredColonies.length} จุด`;
     }
 
     function handleFileSelect(e) {
@@ -199,7 +197,7 @@
     imageInput.addEventListener("change", handleFileSelect);
     cameraInput.addEventListener("change", handleFileSelect);
     sensitivitySlider.addEventListener("input", processColonies);
-    erodeSlider.addEventListener("input", processColonies);
+    minDistSlider.addEventListener("input", processColonies);
     minAreaSlider.addEventListener("input", processColonies);
   </script>
 </body>
