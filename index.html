@@ -34,6 +34,12 @@
       </label>
 
       <label>
+        แยกจุดชิดกัน (รอบกร่อน):
+        <input type="range" id="erodeSlider" min="0" max="6" value="1" />
+        <span id="erodeVal">1</span>
+      </label>
+
+      <label>
         ขนาดขั้นต่ำ (px):
         <input type="range" id="minAreaSlider" min="2" max="80" value="4" />
         <span id="minAreaVal">4</span>
@@ -50,6 +56,8 @@
     const imageInput = document.getElementById("imageInput");
     const cameraInput = document.getElementById("cameraInput");
     const sensitivitySlider = document.getElementById("sensitivitySlider");
+    const erodeSlider = document.getElementById("erodeSlider");
+    const erodeVal = document.getElementById("erodeVal");
     const minAreaSlider = document.getElementById("minAreaSlider");
     const minAreaVal = document.getElementById("minAreaVal");
     const resultSummary = document.getElementById("resultSummary");
@@ -57,6 +65,31 @@
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
     let currentImg = null;
+
+    // กร่อนขอบ mask เพื่อตัดคอคอดที่เชื่อมจุดใกล้กัน
+    function erodeMask(src, width, height, iterations) {
+      let current = new Uint8Array(src);
+      for (let iter = 0; iter < iterations; iter++) {
+        const next = new Uint8Array(width * height);
+        for (let y = 1; y < height - 1; y++) {
+          const row = y * width;
+          for (let x = 1; x < width - 1; x++) {
+            const idx = row + x;
+            if (
+              current[idx] &&
+              current[idx - 1] &&
+              current[idx + 1] &&
+              current[idx - width] &&
+              current[idx + width]
+            ) {
+              next[idx] = 1;
+            }
+          }
+        }
+        current = next;
+      }
+      return current;
+    }
 
     function processColonies() {
       if (!currentImg) return;
@@ -72,10 +105,12 @@
       const data = imgData.data;
 
       const sensitivity = Number(sensitivitySlider.value) / 100;
+      const erodeIter = Number(erodeSlider.value);
       const minArea = Number(minAreaSlider.value);
+      erodeVal.textContent = erodeIter;
       minAreaVal.textContent = minArea;
 
-      const mask = new Uint8Array(width * height);
+      let mask = new Uint8Array(width * height);
 
       for (let i = 0; i < width * height; i++) {
         const r = data[i * 4];
@@ -86,6 +121,10 @@
         if (redRatio > (1.25 / sensitivity) && r > 100) {
           mask[i] = 1;
         }
+      }
+
+      if (erodeIter > 0) {
+        mask = erodeMask(mask, width, height, erodeIter);
       }
 
       const visited = new Uint8Array(width * height);
@@ -160,6 +199,7 @@
     imageInput.addEventListener("change", handleFileSelect);
     cameraInput.addEventListener("change", handleFileSelect);
     sensitivitySlider.addEventListener("input", processColonies);
+    erodeSlider.addEventListener("input", processColonies);
     minAreaSlider.addEventListener("input", processColonies);
   </script>
 </body>
