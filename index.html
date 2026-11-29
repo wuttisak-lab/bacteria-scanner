@@ -23,13 +23,13 @@
 
     <div class="top-bar">
       <label class="btn btn-primary">
-        เลือกรูปภาพ
-        <input type="file" id="imageInput" accept="image/*" hidden />
+        ถ่ายรูป
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
       </label>
 
       <label class="btn">
-        ถ่ายรูป
-        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
+        เลือกรูปภาพ
+        <input type="file" id="imageInput" accept="image/*" hidden />
       </label>
 
       <button class="btn" id="toggleAdvBtn" type="button">ตั้งค่าเพิ่มเติม</button>
@@ -54,7 +54,7 @@
     </div>
 
     <div class="result-box" id="resultSummary">จำนวนที่ตรวจพบ: 0 จุด</div>
-    <div class="sub-status" id="statusText">เลือกรูปภาพหรือถ่ายรูปเพื่อเริ่มนับอัตโนมัติ</div>
+    <div class="sub-status" id="statusText">กด "ถ่ายรูป" เพื่อเริ่ม หรือกด "เลือกรูปภาพ" จากเครื่อง</div>
   </div>
 
   <div class="panel">
@@ -157,7 +157,6 @@
         return { x0: 0, x1: width, y0: 0, y1: height, auto: false };
       }
 
-      // หดขอบเข้าด้านในมากขึ้นเพื่อกันเงาขอบวุ้นและแถบสีเข้มตามขอบ
       const boxW = bestBox.maxX - bestBox.minX;
       const boxH = bestBox.maxY - bestBox.minY;
       const padX = Math.max(5, Math.round(boxW * 0.06));
@@ -187,7 +186,7 @@
       const data = imgData.data;
 
       const sensitivity = Number(sensitivitySlider.value);
-      const minDist = Number(minDistSlider.value); // ฟิกช่วง 6-8 px
+      const minDist = Number(minDistSlider.value);
       const minArea = Number(minAreaSlider.value);
 
       sensitivityVal.textContent = sensitivity;
@@ -267,7 +266,6 @@
           const bw = maxX - minX + 1;
           const bh = maxY - minY + 1;
 
-          // กรองเส้นขอบบางยาวๆ ที่แตะขอบกรอบนับ
           const touchesEdge =
             minX <= roi.x0 + edgeMargin ||
             maxX >= roi.x1 - 1 - edgeMargin ||
@@ -281,7 +279,6 @@
           const cx = sumX / area;
           const cy = sumY / area;
 
-          // กรองจุดที่ชิดกันน้อยกว่า minDist (6-8 px)
           let tooClose = false;
           for (const c of colonies) {
             if (Math.hypot(cx - c.x, cy - c.y) < minDist) {
