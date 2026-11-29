@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bacteria Colony Counter - Peak Detection</title>
+  <title>Dipslide Colony Counter - Connected Blob Mode</title>
   <style>
     body { font-family: sans-serif; margin: 16px; background: #f5f6f8; color: #1f2937; }
     .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
@@ -12,11 +12,12 @@
     .btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
     canvas { max-width: 100%; border-radius: 8px; border: 1px solid #d1d5db; }
     .summary { font-size: 20px; font-weight: bold; color: #2563eb; }
+    .hint { font-size: 13px; color: #4b5563; margin-top: 6px; }
   </style>
 </head>
 <body>
   <div class="panel">
-    <h2>ตัวนับโคโลนีแบคทีเรียจากภาพถ่าย (ระบบหาจุดยอดศูนย์กลาง)</h2>
+    <h2>ตัวนับโคโลนีบนแผ่นวุ้น (นับ 1 ต่อก้อน/แถบที่เชื่อมต่อกัน)</h2>
     <div class="controls">
       <label class="btn btn-primary">
         เลือกรูป / ไฟล์ภาพ
@@ -29,23 +30,27 @@
       </label>
 
       <label>
-        ความไวแสงจุด:
-        <input type="range" id="sensitivitySlider" min="50" max="150" value="100" />
+        ความเข้มสีจุด/แถบ (Darkness):
+        <input type="range" id="darknessSlider" min="40" max="170" value="105" />
+        <span id="darknessVal">105</span>
       </label>
 
       <label>
-        ระยะห่างกึ่งกลางขั้นต่ำ (6-8 px):
-        <input type="range" id="minDistSlider" min="6" max="8" value="7" step="1" />
-        <span id="minDistVal">7</span>
+        ไวต่อสีแดง/น้ำตาลแดง:
+        <input type="range" id="redBoostSlider" min="0" max="100" value="40" />
+        <span id="redBoostVal">40</span>
       </label>
 
       <label>
         ขนาดขั้นต่ำ (px):
-        <input type="range" id="minAreaSlider" min="2" max="50" value="2" />
-        <span id="minAreaVal">2</span>
+        <input type="range" id="minAreaSlider" min="2" max="100" value="4" />
+        <span id="minAreaVal">4</span>
       </label>
     </div>
     <div class="summary" id="resultSummary">จำนวนที่ตรวจพบ: 0 จุด</div>
+    <div class="hint">
+      กติกา: จุดโคโลนี ดวงใหญ่ แถบยาว หรือแถบสีเข้มที่ติดกัน จะนับเป็น 1 ต่อก้อนที่เชื่อมต่อกัน (ไม่แตกยอดซ้ำในก้อนเดียวกัน)
+    </div>
   </div>
 
   <div class="panel">
@@ -55,9 +60,10 @@
   <script>
     const imageInput = document.getElementById("imageInput");
     const cameraInput = document.getElementById("cameraInput");
-    const sensitivitySlider = document.getElementById("sensitivitySlider");
-    const minDistSlider = document.getElementById("minDistSlider");
-    const minDistVal = document.getElementById("minDistVal");
+    const darknessSlider = document.getElementById("darknessSlider");
+    const darknessVal = document.getElementById("darknessVal");
+    const redBoostSlider = document.getElementById("redBoostSlider");
+    const redBoostVal = document.getElementById("redBoostVal");
     const minAreaSlider = document.getElementById("minAreaSlider");
     const minAreaVal = document.getElementById("minAreaVal");
     const resultSummary = document.getElementById("resultSummary");
@@ -79,103 +85,110 @@
       const imgData = ctx.getImageData(0, 0, width, height);
       const data = imgData.data;
 
-      const sensitivity = Number(sensitivitySlider.value) / 100;
-      const minDist = Number(minDistSlider.value);
+      const darknessThreshold = Number(darknessSlider.value);
+      const redBoost = Number(redBoostSlider.value);
       const minArea = Number(minAreaSlider.value);
-      minDistVal.textContent = minDist;
+
+      darknessVal.textContent = darknessThreshold;
+      redBoostVal.textContent = redBoost;
       minAreaVal.textContent = minArea;
 
-      // 1. สร้าง Mask และคำนวณ Distance Map (ระยะห่างจากขอบ)
       const mask = new Uint8Array(width * height);
-      const distMap = new Float32Array(width * height);
 
+      // ตรวจจับทั้งจุด/แถบสีเข้ม (น้ำตาลเข้ม/ดำ) และสีแดง/น้ำตาลแดง บนพื้นวุ้นสีเหลืองอ่อน
       for (let i = 0; i < width * height; i++) {
         const r = data[i * 4];
         const g = data[i * 4 + 1];
         const b = data[i * 4 + 2];
-        const redRatio = r / (g + 1);
-        if (redRatio > (1.25 / sensitivity) && r > 100) {
+
+        const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+        const isDark = luma < darknessThreshold;
+        const isReddish = (r - g) > (120 - redBoost) && r > 90;
+
+        if (isDark || isReddish) {
           mask[i] = 1;
         }
       }
 
-      // Fast Distance Transform (Manhattan Distance)
-      for (let y = 1; y < height - 1; y++) {
-        for (let x = 1; x < width - 1; x++) {
-          const idx = y * width + x;
-          if (mask[idx]) {
-            distMap[idx] = Math.min(distMap[idx - 1], distMap[idx - width]) + 1;
-          }
-        }
-      }
-      for (let y = height - 2; y >= 1; y--) {
-        for (let x = width - 2; x >= 1; x--) {
-          const idx = y * width + x;
-          if (mask[idx]) {
-            distMap[idx] = Math.min(distMap[idx], Math.min(distMap[idx + 1], distMap[idx + width]) + 1);
-          }
-        }
-      }
+      // เชื่อมต่อพิกเซลแบบ 8 ทิศทาง (รวมแถบหรือจุดที่แตะติดกันเป็นก้อนเดียวกัน)
+      const visited = new Uint8Array(width * height);
+      const blobs = [];
 
-      // 2. ค้นหา Local Maxima (จุดศูนย์กลางยอดสูงสุดของแต่ละวง)
-      const peaks = [];
-      const rDist = Math.ceil(minDist / 2);
+      const dirs = [
+        [-1, -1], [0, -1], [1, -1],
+        [-1,  0],          [1,  0],
+        [-1,  1], [0,  1], [1,  1]
+      ];
 
-      for (let y = rDist; y < height - rDist; y++) {
-        for (let x = rDist; x < width - rDist; x++) {
-          const idx = y * width + x;
-          const val = distMap[idx];
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const startIdx = y * width + x;
+          if (!mask[startIdx] || visited[startIdx]) continue;
 
-          if (val < minArea / 2) continue;
+          const queue = [startIdx];
+          visited[startIdx] = 1;
 
-          let isMax = true;
-          for (let dy = -rDist; dy <= rDist; dy++) {
-            for (let dx = -rDist; dx <= rDist; dx++) {
-              if (dx === 0 && dy === 0) continue;
-              const nIdx = (y + dy) * width + (x + dx);
-              if (distMap[nIdx] > val) {
-                isMax = false;
-                break;
+          let sumX = 0, sumY = 0, area = 0;
+          let minX = x, maxX = x, minY = y, maxY = y;
+
+          while (queue.length > 0) {
+            const idx = queue.pop();
+            const cx = idx % width;
+            const cy = Math.floor(idx / width);
+
+            sumX += cx;
+            sumY += cy;
+            area++;
+
+            if (cx < minX) minX = cx;
+            if (cx > maxX) maxX = cx;
+            if (cy < minY) minY = cy;
+            if (cy > maxY) maxY = cy;
+
+            for (const [dx, dy] of dirs) {
+              const nx = cx + dx;
+              const ny = cy + dy;
+              if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                const nIdx = ny * width + nx;
+                if (mask[nIdx] && !visited[nIdx]) {
+                  visited[nIdx] = 1;
+                  queue.push(nIdx);
+                }
               }
             }
-            if (!isMax) break;
           }
 
-          if (isMax) {
-            peaks.push({ x, y, val });
+          if (area >= minArea) {
+            blobs.push({
+              cx: sumX / area,
+              cy: sumY / area,
+              area,
+              minX, minY, maxX, maxY
+            });
           }
         }
       }
 
-      // 3. กรองจุดยอดที่อยู่ใกล้กันเกินไปออก (Non-Maximum Suppression)
-      peaks.sort((a, b) => b.val - a.val);
-      const filteredColonies = [];
+      // มาร์กผลลัพธ์: ถ้าเป็นแถบยาวหรือก้อนใหญ่จะวาดกรอบ/วงกลมครอบ 1 ต่อก้อน
+      for (const b of blobs) {
+        const w = b.maxX - b.minX + 1;
+        const h = b.maxY - b.minY + 1;
+        const isStripOrLarge = Math.max(w, h) > Math.min(w, h) * 2.2 || b.area > 250;
 
-      for (const p of peaks) {
-        let tooClose = false;
-        for (const f of filteredColonies) {
-          const dist = Math.hypot(p.x - f.x, p.y - f.y);
-          if (dist < minDist) {
-            tooClose = true;
-            break;
-          }
-        }
-        if (!tooClose) {
-          filteredColonies.push(p);
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 1.5;
+
+        if (isStripOrLarge) {
+          ctx.strokeRect(b.minX - 1, b.minY - 1, w + 2, h + 2);
+        } else {
+          const radius = Math.max(3.5, Math.sqrt(b.area / Math.PI) + 2);
+          ctx.beginPath();
+          ctx.arc(b.cx, b.cy, radius, 0, Math.PI * 2);
+          ctx.stroke();
         }
       }
 
-      // 4. วาดวงกลมทับจุดศูนย์กลางแต่ละจุดที่พบ
-      ctx.strokeStyle = "#ef4444";
-      ctx.lineWidth = 1.5;
-
-      for (const c of filteredColonies) {
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, Math.max(3, c.val + 2), 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      resultSummary.textContent = `จำนวนที่ตรวจพบ: ${filteredColonies.length} จุด`;
+      resultSummary.textContent = `จำนวนที่ตรวจพบ: ${blobs.length} จุด`;
     }
 
     function handleFileSelect(e) {
@@ -196,8 +209,8 @@
 
     imageInput.addEventListener("change", handleFileSelect);
     cameraInput.addEventListener("change", handleFileSelect);
-    sensitivitySlider.addEventListener("input", processColonies);
-    minDistSlider.addEventListener("input", processColonies);
+    darknessSlider.addEventListener("input", processColonies);
+    redBoostSlider.addEventListener("input", processColonies);
     minAreaSlider.addEventListener("input", processColonies);
   </script>
 </body>
