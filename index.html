@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bacteria Colony Counter - High Density Support</title>
+  <title>Bacteria Colony Counter</title>
   <style>
     body { font-family: sans-serif; margin: 16px; background: #f5f6f8; color: #1f2937; }
     .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
@@ -12,20 +12,17 @@
     .btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
     canvas { max-width: 100%; border-radius: 8px; border: 1px solid #d1d5db; }
     .summary { font-size: 20px; font-weight: bold; color: #2563eb; }
-    .sub-info { font-size: 14px; color: #4b5563; margin-top: 4px; }
   </style>
 </head>
 <body>
   <div class="panel">
-    <h2>ตัวนับโคโลนีแบคทีเรียจากภาพถ่าย (รองรับความหนาแน่นสูง)</h2>
+    <h2>ตัวนับโคโลนีแบคทีเรียจากภาพถ่าย</h2>
     <div class="controls">
-      <!-- เลือกไฟล์หรือรูปภาพจากเครื่อง/แกลเลอรี -->
       <label class="btn btn-primary">
         เลือกรูป / ไฟล์ภาพ
         <input type="file" id="imageInput" accept="image/*" hidden />
       </label>
 
-      <!-- ปุ่มแยกสำหรับถ่ายรูปด้วยกล้อง -->
       <label class="btn">
         ถ่ายรูปด้วยกล้อง
         <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
@@ -35,9 +32,14 @@
         ความไวในการตรวจจับจุด:
         <input type="range" id="sensitivitySlider" min="50" max="150" value="100" />
       </label>
+
+      <label>
+        ขนาดขั้นต่ำ (px):
+        <input type="range" id="minAreaSlider" min="2" max="80" value="4" />
+        <span id="minAreaVal">4</span>
+      </label>
     </div>
     <div class="summary" id="resultSummary">จำนวนที่ตรวจพบ: 0 จุด</div>
-    <div class="sub-info" id="detailSummary">การประมาณการจุดชิดกัน: -</div>
   </div>
 
   <div class="panel">
@@ -48,8 +50,9 @@
     const imageInput = document.getElementById("imageInput");
     const cameraInput = document.getElementById("cameraInput");
     const sensitivitySlider = document.getElementById("sensitivitySlider");
+    const minAreaSlider = document.getElementById("minAreaSlider");
+    const minAreaVal = document.getElementById("minAreaVal");
     const resultSummary = document.getElementById("resultSummary");
-    const detailSummary = document.getElementById("detailSummary");
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
@@ -69,6 +72,9 @@
       const data = imgData.data;
 
       const sensitivity = Number(sensitivitySlider.value) / 100;
+      const minArea = Number(minAreaSlider.value);
+      minAreaVal.textContent = minArea;
+
       const mask = new Uint8Array(width * height);
 
       for (let i = 0; i < width * height; i++) {
@@ -83,7 +89,7 @@
       }
 
       const visited = new Uint8Array(width * height);
-      const rawBlobs = [];
+      const colonies = [];
 
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
@@ -117,46 +123,22 @@
             }
           }
 
-          if (area >= 4) {
-            rawBlobs.push({ x: sumX / area, y: sumY / area, area });
+          if (area >= minArea) {
+            colonies.push({ x: sumX / area, y: sumY / area, area });
           }
         }
       }
 
-      if (rawBlobs.length === 0) {
-        resultSummary.textContent = "จำนวนที่ตรวจพบ: 0 จุด";
-        detailSummary.textContent = "";
-        return;
-      }
-
-      const sortedAreas = rawBlobs.map(b => b.area).sort((a, b) => a - b);
-      const medianArea = sortedAreas[Math.floor(sortedAreas.length * 0.3)];
-
-      let totalCount = 0;
-      let clumpedBlobsCount = 0;
-
       ctx.strokeStyle = "#ef4444";
       ctx.lineWidth = 1.5;
 
-      for (const b of rawBlobs) {
-        const estimatedCount = Math.max(1, Math.round(b.area / medianArea));
-        totalCount += estimatedCount;
-
-        if (estimatedCount > 1) clumpedBlobsCount++;
-
+      for (const c of colonies) {
         ctx.beginPath();
-        ctx.arc(b.x, b.y, Math.max(3, Math.sqrt(b.area)), 0, Math.PI * 2);
+        ctx.arc(c.x, c.y, Math.max(3, Math.sqrt(c.area)), 0, Math.PI * 2);
         ctx.stroke();
-
-        if (estimatedCount > 1) {
-          ctx.fillStyle = "#1e40af";
-          ctx.font = "bold 10px sans-serif";
-          ctx.fillText(`+${estimatedCount}`, b.x - 4, b.y + 3);
-        }
       }
 
-      resultSummary.textContent = `จำนวนที่ตรวจพบ: ${totalCount} จุด`;
-      detailSummary.textContent = `พบก้อนวัตถุตามภาพ: ${rawBlobs.length} ก้อน | มีกระจุกจุดซ้อนทับ: ${clumpedBlobsCount} จุด (คำนวณชดเชยแล้ว)`;
+      resultSummary.textContent = `จำนวนที่ตรวจพบ: ${colonies.length} จุด`;
     }
 
     function handleFileSelect(e) {
@@ -178,6 +160,7 @@
     imageInput.addEventListener("change", handleFileSelect);
     cameraInput.addEventListener("change", handleFileSelect);
     sensitivitySlider.addEventListener("input", processColonies);
+    minAreaSlider.addEventListener("input", processColonies);
   </script>
 </body>
 </html>
