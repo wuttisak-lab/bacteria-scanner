@@ -84,6 +84,10 @@
       filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.08));
     }
 
+    .mascot-hero img.is-missing {
+      display: none;
+    }
+
     .mascot-org {
       margin-top: 8px;
       padding: 4px 14px;
@@ -356,7 +360,7 @@
   <div class="app-shell">
     <div class="panel">
       <div class="mascot-hero">
-        <img src="Mascot.jpg" alt="GPSC Mascot" />
+        <img id="mascotImg" src="Mascot.jpg" alt="GPSC Mascot" />
         <div class="mascot-org">GPSC-OCM</div>
       </div>
 
@@ -450,6 +454,30 @@
   </div>
 
   <script>
+    const mascotImg = document.getElementById("mascotImg");
+    const mascotCandidates = [
+      "Mascot.jpg",
+      "mascot.jpg",
+      "Mascot.JPG",
+      "mascot.JPG",
+      "Mascot.png",
+      "mascot.png",
+      "./assets/Mascot.jpg",
+      "./assets/mascot.jpg",
+      "./images/Mascot.jpg",
+      "./images/mascot.jpg"
+    ];
+    let candidateIdx = 0;
+
+    mascotImg.addEventListener("error", () => {
+      candidateIdx++;
+      if (candidateIdx < mascotCandidates.length) {
+        mascotImg.src = mascotCandidates[candidateIdx];
+      } else {
+        mascotImg.classList.add("is-missing");
+      }
+    });
+
     const cameraBtn = document.getElementById("cameraBtn");
     const imageBtn = document.getElementById("imageBtn");
     const imageInput = document.getElementById("imageInput");
