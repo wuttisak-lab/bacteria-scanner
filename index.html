@@ -2,594 +2,171 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>นับจำนวนจุดสีเข้มบนวุ้นสีเหลือง (2cm x 5cm)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bacteria Colony Counter - High Density Support</title>
   <style>
-    :root {
-      --bg: #070b12;
-      --card: #111827;
-      --card-2: #0a0f1a;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --yellow: #facc15;
-      --green: #4ade80;
-      --border: #1e293b;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 12px 12px 36px;
-    }
-
-    .wrap {
-      max-width: 640px;
-      margin: 0 auto;
-    }
-
-    .top-bar h1 {
-      margin: 0;
-      font-size: 1.05rem;
-    }
-
-    .top-bar p {
-      margin: 3px 0 10px;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .result-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 12px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .res-box {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-
-    .res-box .k {
-      font-size: 0.75rem;
-      color: var(--muted);
-    }
-
-    .res-box .v {
-      font-size: 1.45rem;
-      font-weight: 800;
-      color: var(--yellow);
-      margin-top: 2px;
-    }
-
-    .res-box .v.green {
-      color: var(--green);
-    }
-
-    .viewfinder {
-      position: relative;
-      width: 100%;
-      height: 60svh;
-      min-height: 290px;
-      max-height: 600px;
-      background: #000;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-
-    video, canvas#photoView {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    canvas#photoView {
-      display: none;
-    }
-
-    /* กรอบสแกนสัดส่วน 2cm x 5cm (กว้าง : สูง = 2 : 5) ปรับขนาดตามหน้าจอมือถือ */
-    .scan-frame {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 110px;
-      height: 275px;
-      transform: translate(-50%, -50%);
-      border: 2.5px solid var(--yellow);
-      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.52);
-      border-radius: 8px;
-      pointer-events: none;
-      transition: width 0.12s ease, height 0.12s ease;
-    }
-
-    .scan-tag {
-      position: absolute;
-      top: -25px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--yellow);
-      color: #070b12;
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 5px;
-      white-space: nowrap;
-    }
-
-    .btn-grid {
-      margin-top: 12px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    button, .file-btn {
-      border: none;
-      border-radius: 10px;
-      padding: 12px 10px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      text-align: center;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .btn-cam {
-      background: #2563eb;
-      color: #fff;
-    }
-
-    .btn-switch {
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #334155;
-    }
-
-    .btn-count {
-      grid-column: 1 / -1;
-      background: var(--yellow);
-      color: #070b12;
-      font-size: 1.02rem;
-      padding: 14px;
-    }
-
-    .file-btn {
-      grid-column: 1 / -1;
-      background: #334155;
-      color: #fff;
-    }
-
-    input[type="file"] {
-      display: none;
-    }
-
-    .panel {
-      margin-top: 12px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-    }
-
-    .slider-row {
-      margin-bottom: 10px;
-    }
-
-    .slider-row:last-child {
-      margin-bottom: 0;
-    }
-
-    .slider-row label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--yellow);
-    }
-
-    .crop-preview {
-      margin-top: 12px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    canvas#cropCanvas {
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: #000;
-      max-height: 170px;
-      width: auto;
-    }
-
-    .msg {
-      margin-top: 8px;
-      font-size: 0.8rem;
-      color: var(--muted);
-      text-align: center;
-      min-height: 1.2em;
-    }
+    body { font-family: sans-serif; margin: 16px; background: #f5f6f8; color: #1f2937; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+    .panel { background: #fff; padding: 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 12px; }
+    canvas { max-width: 100%; border-radius: 8px; border: 1px solid #d1d5db; }
+    .summary { font-size: 20px; font-weight: bold; color: #2563eb; }
+    .sub-info { font-size: 14px; color: #4b5563; margin-top: 4px; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="top-bar">
-      <h1>นับจำนวนจุดสีเข้มบนวุ้นสีเหลือง</h1>
-      <p>กรอบสแกนสัดส่วน 2:5 ขยายตามหน้าจอมือถืออัตโนมัติ</p>
-    </div>
-
-    <div class="result-card">
-      <div class="res-box">
-        <div class="k">จำนวนจุดที่นับได้</div>
-        <div class="v" id="spotCount">-</div>
-      </div>
-      <div class="res-box">
-        <div class="k">รายงานผลแบคทีเรีย</div>
-        <div class="v green" id="reportVal">รอนับจุด</div>
-      </div>
-    </div>
-
-    <div class="viewfinder" id="viewfinder">
-      <video id="video" playsinline autoplay muted></video>
-      <canvas id="photoView"></canvas>
-      <div class="scan-frame" id="scanFrame">
-        <div class="scan-tag" id="scanTagText">2cm × 5cm (2:5)</div>
-      </div>
-    </div>
-
-    <div class="msg" id="msg">กด "เปิดกล้อง" หรือ "ถ่ายภาพ / เลือกรูป" เพื่อนับจุด</div>
-
-    <div class="btn-grid">
-      <button class="btn-cam" id="openCamBtn" type="button">เปิดกล้อง</button>
-      <button class="btn-switch" id="switchCamBtn" type="button">สลับกล้องหน้า/หลัง</button>
-      <button class="btn-count" id="countBtn" type="button">นับจำนวนจุด</button>
-      <label class="file-btn" for="camFileInput">
-        ถ่ายภาพ / เลือกรูป
-        <input id="camFileInput" type="file" accept="image/*" capture="environment" />
+  <div class="panel">
+    <h2>ตัวนับโคโลนีแบคทีเรียจากภาพถ่าย (รองรับความหนาแน่นสูง)</h2>
+    <div class="controls">
+      <input type="file" id="imageInput" accept="image/*" capture="environment" />
+      <label>
+        ความไวในการตรวจจับจุด:
+        <input type="range" id="sensitivitySlider" min="50" max="150" value="100" />
       </label>
     </div>
-
-    <div class="crop-preview">
-      <canvas id="cropCanvas" width="80" height="200"></canvas>
-      <div style="font-size: 0.82rem; color: var(--muted);">
-        <div style="color: var(--text); font-weight: 700; margin-bottom: 4px;">พื้นที่ที่นับจุด (2:5)</div>
-        <div>วงกลมสีเขียว = จุดที่นับได้</div>
-        <div id="scanTime" style="margin-top: 6px;">ยังไม่นับจุด</div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="slider-row">
-        <label><span>ความเข้มของจุด</span><span id="threshVal">90</span></label>
-        <input id="threshSlider" type="range" min="30" max="170" value="90" />
-      </div>
-      <div class="slider-row">
-        <label><span>ขนาดจุดขั้นต่ำ (px)</span><span id="minAreaVal">3</span></label>
-        <input id="minAreaSlider" type="range" min="1" max="40" value="3" />
-      </div>
-    </div>
+    <div class="summary" id="resultSummary">จำนวนที่ตรวจพบ: 0 จุด</div>
+    <div class="sub-info" id="detailSummary">การประมาณการจุดชิดกัน: -</div>
   </div>
 
-  <canvas id="procCanvas" style="display:none;"></canvas>
+  <div class="panel">
+    <canvas id="canvas"></canvas>
+  </div>
 
   <script>
-    const video = document.getElementById("video");
-    const photoView = document.getElementById("photoView");
-    const viewfinder = document.getElementById("viewfinder");
-    const scanFrame = document.getElementById("scanFrame");
-    const scanTagText = document.getElementById("scanTagText");
-    const openCamBtn = document.getElementById("openCamBtn");
-    const switchCamBtn = document.getElementById("switchCamBtn");
-    const countBtn = document.getElementById("countBtn");
-    const camFileInput = document.getElementById("camFileInput");
-    const msg = document.getElementById("msg");
+    const input = document.getElementById("imageInput");
+    const sensitivitySlider = document.getElementById("sensitivitySlider");
+    const resultSummary = document.getElementById("resultSummary");
+    const detailSummary = document.getElementById("detailSummary");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-    const threshSlider = document.getElementById("threshSlider");
-    const threshVal = document.getElementById("threshVal");
-    const minAreaSlider = document.getElementById("minAreaSlider");
-    const minAreaVal = document.getElementById("minAreaVal");
+    let currentImg = null;
 
-    const spotCountEl = document.getElementById("spotCount");
-    const reportValEl = document.getElementById("reportVal");
-    const cropCanvas = document.getElementById("cropCanvas");
-    const procCanvas = document.getElementById("procCanvas");
-    const scanTimeEl = document.getElementById("scanTime");
+    function processColonies() {
+      if (!currentImg) return;
 
-    let stream = null;
-    let facingMode = "environment";
-    let isPhotoMode = false;
+      const maxWidth = 1000; // เพิ่มความละเอียดเพื่อเก็บจุดเล็กๆ ในเคสแน่นๆ
+      const scale = Math.min(1, maxWidth / currentImg.width);
+      canvas.width = Math.round(currentImg.width * scale);
+      canvas.height = Math.round(currentImg.height * scale);
+      ctx.drawImage(currentImg, 0, 0, canvas.width, canvas.height);
 
-    function reportBacteria(count) {
-      if (count === 0) return "N/D";
-      if (count < 12) return "<10^3";
-      if (count === 12) return "10^3";
-      if (count < 47) return "<10^4";
-      if (count === 47) return "10^4";
-      if (count < 235) return "<10^5";
-      if (count <= 245) return "10^5";
-      if (count < 530) return "<10^6";
-      if (count <= 570) return "10^6";
-      if (count < 1200) return "<10^7";
-      if (count <= 1500) return "10^7";
-      return `>10^7 (${count})`;
-    }
+      const { width, height } = canvas;
+      const imgData = ctx.getImageData(0, 0, width, height);
+      const data = imgData.data;
 
-    // ปรับขนาดกรอบสัดส่วน 2:5 อัตโนมัติตามหน้าจอมือถือ
-    function sizeScanFrame() {
-      const vw = viewfinder.clientWidth;
-      const vh = viewfinder.clientHeight;
-      if (!vw || !vh) return;
+      const sensitivity = Number(sensitivitySlider.value) / 100;
+      const mask = new Uint8Array(width * height);
 
-      const screenFactor = Math.min(Math.max(window.innerWidth / 390, 0.85), 1.45);
-      const maxUsableH = Math.max(80, vh - 44);
-      const maxUsableW = Math.max(32, vw - 28);
-
-      let h = Math.round(maxUsableH * Math.min(0.86, 0.76 * screenFactor));
-      let w = Math.round(h * 0.4); // กว้าง : สูง = 2 : 5
-
-      if (w > maxUsableW) {
-        w = Math.round(maxUsableW);
-        h = Math.round(w * 2.5);
-      }
-      if (h > maxUsableH) {
-        h = Math.round(maxUsableH);
-        w = Math.round(h * 0.4);
+      // แยกจุดสีแดงออกจากพื้นสีเหลือง (Red Color Ratio Thresholding)
+      for (let i = 0; i < width * height; i++) {
+        const r = data[i * 4];
+        const g = data[i * 4 + 1];
+        const b = data[i * 4 + 2];
+        
+        // จุดสีแดงบนแผ่นเหลือง: ค่า R สูง แต่ G และ B จะต่ำกว่าชัดเจน
+        const redRatio = r / (g + 1);
+        if (redRatio > (1.25 / sensitivity) && r > 100) {
+          mask[i] = 1;
+        }
       }
 
-      scanFrame.style.width = `${w}px`;
-      scanFrame.style.height = `${h}px`;
-      scanTagText.textContent = `2cm × 5cm (${w}×${h})`;
-    }
+      const visited = new Uint8Array(width * height);
+      const rawBlobs = [];
 
-    async function startCamera() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        msg.textContent = "ไม่รองรับกล้องในหน้านี้ กด 'ถ่ายภาพ / เลือกรูป' แทนได้ครับ";
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const startIdx = y * width + x;
+          if (!mask[startIdx] || visited[startIdx]) continue;
+
+          const queue = [startIdx];
+          visited[startIdx] = 1;
+          let sumX = 0, sumY = 0, area = 0;
+
+          while (queue.length > 0) {
+            const idx = queue.pop();
+            const cx = idx % width;
+            const cy = Math.floor(idx / width);
+            sumX += cx;
+            sumY += cy;
+            area++;
+
+            const neighbors = [
+              cy > 0 ? idx - width : -1,
+              cy < height - 1 ? idx + width : -1,
+              cx > 0 ? idx - 1 : -1,
+              cx < width - 1 ? idx + 1 : -1
+            ];
+
+            for (const n of neighbors) {
+              if (n >= 0 && mask[n] && !visited[n]) {
+                visited[n] = 1;
+                queue.push(n);
+              }
+            }
+          }
+
+          if (area >= 4) { // กรอง noise ขนาดเล็กมากๆ ออก
+            rawBlobs.push({ x: sumX / area, y: sumY / area, area });
+          }
+        }
+      }
+
+      if (rawBlobs.length === 0) {
+        resultSummary.textContent = "จำนวนที่ตรวจพบ: 0 จุด";
+        detailSummary.textContent = "";
         return;
       }
 
-      isPhotoMode = false;
-      photoView.style.display = "none";
-      video.style.display = "block";
+      // หาขนาดมัธยฐาน (Median Area) ของจุด เพื่อใช้เป็นเกณฑ์อ้างอิงขนาด 1 จุด
+      const sortedAreas = rawBlobs.map(b => b.area).sort((a, b) => a - b);
+      const medianArea = sortedAreas[Math.floor(sortedAreas.length * 0.3)]; // ใช้ percentile ที่ 30 เพื่อเลี่ยงกลุ่มติดกัน
 
-      if (stream) {
-        stream.getTracks().forEach((t) => t.stop());
+      let totalCount = 0;
+      let clumpedBlobsCount = 0;
+
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 1.5;
+
+      for (const b of rawBlobs) {
+        // คำนวณจำนวนจุดชดเชยกรณีจุดกระจุกกัน
+        const estimatedCount = Math.max(1, Math.round(b.area / medianArea));
+        totalCount += estimatedCount;
+
+        if (estimatedCount > 1) clumpedBlobsCount++;
+
+        // วาดวงกลมมาร์กจุด
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, Math.max(3, Math.sqrt(b.area)), 0, Math.PI * 2);
+        ctx.stroke();
+
+        // แสดงตัวเลขจำนวนจุดชดเชยถ้าเป็นกระจุกใหญ่
+        if (estimatedCount > 1) {
+          ctx.fillStyle = "#1e40af";
+          ctx.font = "bold 10px sans-serif";
+          ctx.fillText(`+${estimatedCount}`, b.x - 4, b.y + 3);
+        }
       }
 
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false
-        });
-        video.srcObject = stream;
-        await video.play();
-        sizeScanFrame();
-        msg.textContent = "กล้องพร้อมแล้ว จัดจุดให้อยู่ในกรอบแล้วกด 'นับจำนวนจุด'";
-      } catch (err) {
-        msg.textContent = `เปิดกล้องไม่ได้: ${err.message} (กด 'ถ่ายภาพ / เลือกรูป' ได้เลย)`;
-      }
+      resultSummary.textContent = `จำนวนที่ตรวจพบ: ${totalCount} จุด`;
+      detailSummary.textContent = `พบก้อนวัตถุตามภาพ: ${rawBlobs.length} ก้อน | มีกระจุกจุดซ้อนทับ: ${clumpedBlobsCount} จุด (คำนวณชดเชยแล้ว)`;
     }
 
-    function handlePickedPhoto(file) {
+    input.addEventListener("change", (e) => {
+      const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
-          if (stream) {
-            stream.getTracks().forEach((t) => t.stop());
-            stream = null;
-          }
-          isPhotoMode = true;
-          video.style.display = "none";
-          photoView.style.display = "block";
-
-          const vw = viewfinder.clientWidth;
-          const vh = viewfinder.clientHeight;
-          photoView.width = vw;
-          photoView.height = vh;
-          const ctx = photoView.getContext("2d");
-
-          const scale = Math.max(vw / img.width, vh / img.height);
-          const dw = img.width * scale;
-          const dh = img.height * scale;
-          const dx = (vw - dw) / 2;
-          const dy = (vh - dh) / 2;
-          ctx.fillStyle = "#000";
-          ctx.fillRect(0, 0, vw, vh);
-          ctx.drawImage(img, dx, dy, dw, dh);
-
-          sizeScanFrame();
-          countSpots();
+          currentImg = img;
+          processColonies();
         };
-        img.src = e.target.result;
+        img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
-    }
-
-    function isYellow(r, g, b) {
-      return r > 105 && g > 90 && b < Math.min(r, g) * 0.75 && (r - b) > 30;
-    }
-
-    function countSpots() {
-      let sourceEl = null;
-      let srcW = 0, srcH = 0;
-
-      if (isPhotoMode) {
-        sourceEl = photoView;
-        srcW = photoView.width;
-        srcH = photoView.height;
-      } else {
-        if (!video.videoWidth || !video.videoHeight) {
-          msg.textContent = "กรุณากด 'เปิดกล้อง' หรือ 'ถ่ายภาพ / เลือกรูป' ก่อน";
-          return;
-        }
-        sourceEl = video;
-        srcW = video.videoWidth;
-        srcH = video.videoHeight;
-      }
-
-      const stageW = viewfinder.clientWidth;
-      const stageH = viewfinder.clientHeight;
-      const scale = Math.max(stageW / srcW, stageH / srcH);
-      const dispW = srcW * scale;
-      const dispH = srcH * scale;
-      const offsetX = (dispW - stageW) / 2;
-      const offsetY = (dispH - stageH) / 2;
-
-      const fRect = scanFrame.getBoundingClientRect();
-      const vRect = viewfinder.getBoundingClientRect();
-      const relX = fRect.left - vRect.left;
-      const relY = fRect.top - vRect.top;
-
-      const sx = Math.max(0, Math.floor((relX + offsetX) / scale));
-      const sy = Math.max(0, Math.floor((relY + offsetY) / scale));
-      const sw = Math.max(10, Math.min(srcW - sx, Math.floor(fRect.width / scale)));
-      const sh = Math.max(10, Math.min(srcH - sy, Math.floor(fRect.height / scale)));
-
-      const tw = 120;
-      const th = Math.max(40, Math.round(tw * (sh / sw)));
-      procCanvas.width = tw;
-      procCanvas.height = th;
-      const pCtx = procCanvas.getContext("2d");
-      pCtx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, tw, th);
-
-      const imgData = pCtx.getImageData(0, 0, tw, th);
-      const px = imgData.data;
-      const thresh = Number(threshSlider.value);
-      const minArea = Number(minAreaSlider.value);
-
-      const mask = new Uint8Array(tw * th);
-      for (let y = 0; y < th; y++) {
-        for (let x = 0; x < tw; x++) {
-          const idx = (y * tw + x) * 4;
-          const r = px[idx], g = px[idx + 1], b = px[idx + 2];
-          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-
-          let yellowNear = false;
-          for (let dy = -3; dy <= 3 && !yellowNear; dy += 2) {
-            for (let dx = -3; dx <= 3 && !yellowNear; dx += 2) {
-              const nx = x + dx, ny = y + dy;
-              if (nx >= 0 && nx < tw && ny >= 0 && ny < th) {
-                const ni = (ny * tw + nx) * 4;
-                if (isYellow(px[ni], px[ni + 1], px[ni + 2])) yellowNear = true;
-              }
-            }
-          }
-
-          if (nearYellow && lum < thresh) {
-            mask[y * tw + x] = 1;
-          }
-        }
-      }
-
-      const visited = new Uint8Array(tw * th);
-      const spots = [];
-
-      for (let y = 0; y < th; y++) {
-        for (let x = 0; x < tw; x++) {
-          const sIdx = y * tw + x;
-          if (mask[sIdx] === 1 && visited[sIdx] === 0) {
-            const q = [sIdx];
-            visited[sIdx] = 1;
-            let area = 0, sumX = 0, sumY = 0;
-            for (let h = 0; h < q.length; h++) {
-              const cur = q[h];
-              const cx = cur % tw;
-              const cy = Math.floor(cur / tw);
-              area++;
-              sumX += cx;
-              sumY += cy;
-              const nbs = [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]];
-              for (const [nx, ny] of nbs) {
-                if (nx >= 0 && nx < tw && ny >= 0 && ny < th) {
-                  const nIdx = ny * tw + nx;
-                  if (mask[nIdx] === 1 && visited[nIdx] === 0) {
-                    visited[nIdx] = 1;
-                    q.push(nIdx);
-                  }
-                }
-              }
-            }
-            if (area >= minArea) {
-              spots.push({ x: sumX / area, y: sumY / area, r: Math.max(3, Math.sqrt(area) + 1.5) });
-            }
-          }
-        }
-      }
-
-      const count = spots.length;
-      const report = reportBacteria(count);
-
-      spotCountEl.textContent = `${count} จุด`;
-      reportValEl.textContent = report;
-      scanTimeEl.textContent = `นับล่าสุด ${new Date().toLocaleTimeString("th-TH")}`;
-      msg.textContent = `นับได้ ${count} จุด -> รายงานผล ${report}`;
-
-      cropCanvas.width = tw * 2;
-      cropCanvas.height = th * 2;
-      const cCtx = cropCanvas.getContext("2d");
-      cCtx.drawImage(procCanvas, 0, 0, cropCanvas.width, cropCanvas.height);
-      cCtx.strokeStyle = "#4ade80";
-      cCtx.lineWidth = 2;
-      for (const s of spots) {
-        cCtx.beginPath();
-        cCtx.arc(s.x * 2, s.y * 2, s.r * 2, 0, Math.PI * 2);
-        cCtx.stroke();
-      }
-    }
-
-    openCamBtn.addEventListener("click", startCamera);
-
-    switchCamBtn.addEventListener("click", () => {
-      facingMode = facingMode === "environment" ? "user" : "environment";
-      startCamera();
     });
 
-    countBtn.addEventListener("click", countSpots);
-    camFileInput.addEventListener("change", (e) => handlePickedPhoto(e.target.files[0]));
-
-    threshSlider.addEventListener("input", () => {
-      threshVal.textContent = threshSlider.value;
-    });
-
-    minAreaSlider.addEventListener("input", () => {
-      minAreaVal.textContent = minAreaSlider.value;
-    });
-
-    window.addEventListener("resize", sizeScanFrame);
-    window.addEventListener("orientationchange", () => setTimeout(sizeScanFrame, 120));
-    if (window.ResizeObserver) {
-      new ResizeObserver(sizeScanFrame).observe(viewfinder);
-    }
-    sizeScanFrame();
+    sensitivitySlider.addEventListener("input", processColonies);
   </script>
 </body>
 </html>
